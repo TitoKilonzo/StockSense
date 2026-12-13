@@ -1,6 +1,6 @@
 # StockSense
 
-AI-powered inventory and demand forecasting for Kenyan retail SMEs. Phase 3 project, First Advantage Academy.
+AI-powered inventory and demand forecasting for Kenyan retail SMEs.
 
 **Status: full-stack foundation.** Working end to end: Django REST API, a customer shop that installs as a PWA, M-Pesa STK Push payments, and a shop-team dashboard (products, stock ledger, orders, payments, users, audit log). Still to build: the demand-forecasting model, the AI assistant, Celery queues, load testing and deployment.
 
