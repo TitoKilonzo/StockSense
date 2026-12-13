@@ -1,0 +1,150 @@
+# StockSense
+
+AI-powered inventory and demand forecasting for Kenyan retail SMEs. Phase 3 project, First Advantage Academy.
+
+**Status: full-stack foundation.** Working end to end: Django REST API, a customer shop that installs as a PWA, M-Pesa STK Push payments, and a shop-team dashboard (products, stock ledger, orders, payments, users, audit log). Still to build: the demand-forecasting model, the AI assistant, Celery queues, load testing and deployment.
+
+```
+Browser (customer PWA + /admin dashboard)  ──►  Next.js 16 (BFF)  ──►  Django REST API  ──►  PostgreSQL / SQLite
+                                                   │                        ▲
+                                                   └ httpOnly cookies        └── Safaricom Daraja (STK Push + callback)
+```
+
+One Next.js app serves two areas: the customer shop at `/` and the shop-team dashboard at `/admin`. Browsers never see a JWT. Sign-in tokens live in httpOnly cookies, and Next.js adds them when it forwards `/api/v1/*` calls to Django.
+
+## Run it locally
+
+**1. API**
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+python manage.py migrate
+python manage.py seed_demo            # demo users, 22 products, one year of synthetic sales
+NUM_PROXIES=1 python manage.py runserver
+```
+
+- API docs (Swagger UI): http://127.0.0.1:8000/api/docs/
+- Demo logins `owner` (admin), `manager`, `cashier` (staff), `customer`. Password `ChangeMe-123!`, local development only. Pass `--password` to choose your own.
+
+**2. Web app** (Node 22)
+
+```bash
+cd frontend
+cp .env.example .env           # set COOKIE_SECURE=0 for plain-http local runs
+npm install
+npm run dev                           # http://localhost:3000
+```
+
+- Shop: http://localhost:3000. Team dashboard: http://localhost:3000/admin (sign in as `owner`).
+- For the installable PWA and service worker, use a production build: `npm run build && npm start` (the service worker is off in development so stale code never lingers).
+
+**3. Try a payment without Safaricom**
+
+```bash
+cd backend
+python scripts/mock_daraja.py --pay-after 4        # fake Daraja on :9000; add --decline to simulate a cancelled prompt
+MPESA_ENV=sandbox MPESA_BASE_URL=http://127.0.0.1:9000 MPESA_CONSUMER_KEY=k MPESA_CONSUMER_SECRET=s \
+MPESA_SHORTCODE=174379 MPESA_PASSKEY=p MPESA_CALLBACK_BASE_URL=http://127.0.0.1:8000 \
+MPESA_CALLBACK_SECRET=any-random-string-of-24-or-more-characters NUM_PROXIES=1 python manage.py runserver
+```
+
+Sign in as `customer`, add items, check out, and the receipt flips to **Paid** a few seconds later.
+
+## M-Pesa setup (real Daraja sandbox)
+
+1. Create a Daraja app at developer.safaricom.co.ke and note the consumer key and secret, the test shortcode and the passkey.
+2. Expose Django on a public HTTPS address (a tunnel is fine for the sandbox). Safaricom must reach **only** `/api/v1/payments/callback/<secret>/` there. Browsers and the dashboard go through Next.js.
+3. Set `MPESA_ENV`, `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, `MPESA_SHORTCODE`, `MPESA_PASSKEY`, `MPESA_CALLBACK_BASE_URL` and `MPESA_CALLBACK_SECRET` (at least 24 random characters). Payments stay off, and the API answers 503, until all are set.
+
+How the callback is protected: the secret is part of the URL and compared in constant time; the CheckoutRequestID must match a payment we created; the paid amount must equal the order total; repeats are ignored; and money that arrives but can't be applied (wrong amount, order already cancelled, double payment) is flagged **Check by hand** instead of being lost. Unpaid orders are closed and their stock released by `python manage.py expire_unpaid` (run it every few minutes from cron until Celery lands).
+
+## Environment variables
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `DJANGO_SECRET_KEY` | backend | Required unless `DJANGO_DEBUG=1`. The app refuses to start without it in production. |
+| `DJANGO_ALLOWED_HOSTS` | backend | Include the hostname Next.js uses to reach Django (`backend` in Docker). |
+| `NUM_PROXIES` | backend | `1` when Next.js sits in front. `0` ignores `X-Forwarded-For`, so a client can't dodge rate limits by forging it. |
+| `TRUST_X_FORWARDED_FOR` | backend | `1` to record the forwarded client address in the audit log. |
+| `MPESA_*` | backend | Daraja credentials, see above. `MPESA_BASE_URL` is for the mock only and is refused in production. |
+| `POSTGRES_*`, `REDIS_URL`, `SENTRY_DSN` | backend | Optional. SQLite is used when `POSTGRES_DB` is unset. |
+| `BACKEND_URL` | frontend | Where Next.js reaches Django. Server side only. |
+| `COOKIE_SECURE` | frontend | Defaults to on in production builds. Set `0` only to test over plain http. |
+| `NEXT_PUBLIC_SHOP_NAME` | frontend | Shop name in the header, manifest and install prompt. Set at build time. |
+
+## Tests and checks
+
+```bash
+cd backend && python manage.py test            # 98 tests, about 94% coverage
+cd backend && coverage run manage.py test && coverage report
+cd frontend && npm run lint && npm run typecheck && npm test && npm run build
+```
+
+Backend tests cover roles, stock rules, order rollback, cancellation, query counts, rate limiting (including forged `X-Forwarded-For`), the M-Pesa flow against a mocked Daraja, the public catalogue and the OpenAPI schema. Frontend unit tests cover the cart, error parsing and money/date formatting. GitHub Actions runs both sides on every push (`.github/workflows/ci.yml`).
+
+## Docker (PostgreSQL + API + web app)
+
+```bash
+export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+docker compose up --build            # shop on :3000, API on :8000
+```
+
+Compose sets `COOKIE_SECURE=0` so it works on `http://localhost`. Behind HTTPS in production, set it to `1`.
+
+## Roles
+
+| Role | Can do |
+| --- | --- |
+| customer | Browse the shop, place and pay for their own orders, see their own receipts |
+| staff | Everything customers can, plus the dashboard, stock updates, order status |
+| manager | Staff, plus create and edit products and categories, and the payments screen |
+| admin | Manager, plus users and the audit log |
+
+The dashboard hides what a role can't use, but the API is what enforces it.
+
+## API summary (`/api/v1/`)
+
+| Area | Endpoints |
+| --- | --- |
+| Auth | `auth/token/`, `auth/token/refresh/`, `auth/register/`, `auth/me/`, `auth/change-password/` |
+| Public shop (no sign-in, cached 30 s) | `shop/products/`, `shop/categories/` (no cost price, no exact stock) |
+| Catalogue | `products/` (+ `adjust-stock`, `low-stock`, `movements`), `categories/`, `stock-movements/` |
+| Orders | `orders/` (+ `cancel`, `set-status`) |
+| Payments | `payments/` (create sends the STK prompt; `refresh` asks Safaricom), `payments/callback/<secret>/` |
+| Users and reporting | `users/`, `audit-logs/`, `dashboard/`, `health/` |
+
+All documented in the OpenAPI schema at `/api/schema/`.
+
+## Design decisions
+
+- **Stock is a ledger.** `Product.stock_on_hand` only changes through `catalog.services.apply_stock_change`, which locks the row, refuses to go below zero and writes a `StockMovement` with the balance after. The ledger is also the training data for forecasting. A database constraint backs this up.
+- **Orders are all-or-nothing.** `orders.services.place_order` runs in one transaction and locks products in a fixed order. If any line is short, nothing is saved and the API returns 409 with the SKU and available quantity. Cancelling returns stock exactly once. Prices are frozen on each order line.
+- **No tokens in the browser.** The Next.js proxy blocks the token and register routes, checks the `Origin` header on writes, refreshes expired sign-ins quietly and forwards the client address for rate limiting.
+- **Only the public catalogue is cached offline.** The service worker never stores orders, payments or admin data, so nothing private survives on a shared phone.
+- **Nothing is hard-deleted** where history depends on it: products and users are deactivated.
+- **M-Pesa numbers** are normalised to `254XXXXXXXXX` and masked in API output.
+
+### Look and feel
+
+A Kenyan duka counter. Palette split 60/30/10: Deep Cocoa `#2A1912` (canvas), Warm Sand `#F0E2C8` (price tags, receipts, dashboard sheets) and Bright Turquoise `#25DCCD` (primary actions, active navigation, focus rings and the PAID stamp). Products are price tags, orders are till receipts. Headings use Bricolage Grotesque and body text Instrument Sans, both self-hosted. All text and control colour pairs pass WCAG AA.
+
+## Performance and safety checklist
+
+| Item | Status |
+| --- | --- |
+| Database indexes | Done: category, stock, order status and date, ledger by product and time, audit by entity, payments by order and status |
+| Rate limiting | Done: 60/min anonymous, 600/min signed in, 20/min on sign-in, 10/min on payments, 300/min on the public shop |
+| No N+1 queries | Done, with tests that fail if query count grows with page size |
+| Caching | Dashboard 60 s and public catalogue 30 s (Redis when `REDIS_URL` is set); SWR on the client |
+| Pagination | Done on every list, in the API and in every screen |
+| Connection pooling | Done for PostgreSQL (psycopg pool) |
+| Error tracking | Optional: set `SENTRY_DSN` and `pip install sentry-sdk` |
+| Image compression | Not applicable yet: there are no product image uploads |
+| Queue slow jobs | Next: forecasting and stale-payment expiry move to Celery with Redis |
+| Load test before launch | Pending: run against the deployed system |
+
+## About the demo data
+
+`seed_demo` produces **synthetic** sales: weekday and month-end patterns, school-term spikes, a December uplift, supplier lead times and occasional stock-outs. It exists so the forecasting model can be built before real shop data is available. Do not present it as real sales in the final demonstration; label it as simulated.

@@ -1,0 +1,143 @@
+export type Role = "admin" | "manager" | "staff" | "customer";
+
+export interface Page<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+export interface User {
+  id: number;
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  role: Role;
+  date_joined: string;
+}
+
+export interface ManagedUser extends User {
+  is_active: boolean;
+}
+
+export interface Category {
+  id: number;
+  name: string;
+  description: string;
+  product_count: number;
+}
+
+export type Availability = "in_stock" | "low" | "out";
+
+export interface ShopProduct {
+  id: number;
+  sku: string;
+  name: string;
+  description: string;
+  category: number;
+  category_name: string;
+  price: string;
+  availability: Availability;
+  max_quantity: number;
+}
+
+export interface Product {
+  id: number;
+  sku: string;
+  name: string;
+  description: string;
+  category: number;
+  category_name: string;
+  price: string;
+  cost_price?: string;
+  stock_on_hand: number;
+  reorder_level: number;
+  lead_time_days: number;
+  is_active: boolean;
+  is_low_stock: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export type MovementReason = "purchase" | "sale" | "return" | "adjustment";
+
+export interface StockMovement {
+  id: number;
+  product: number;
+  product_sku: string;
+  quantity: number;
+  balance_after: number;
+  reason: MovementReason;
+  reference: string;
+  note: string;
+  created_by_username: string | null;
+  created_at: string;
+}
+
+export type OrderStatus = "pending" | "paid" | "fulfilled" | "cancelled";
+
+export interface OrderItem {
+  product: number;
+  sku: string;
+  product_name: string;
+  quantity: number;
+  unit_price: string;
+  line_total: string;
+}
+
+export interface Order {
+  id: number;
+  reference: string;
+  customer: number;
+  customer_username: string;
+  status: OrderStatus;
+  total: string;
+  phone: string;
+  note: string;
+  items: OrderItem[];
+  created_at: string;
+  updated_at: string;
+}
+
+export type PaymentStatus = "initiated" | "pending" | "success" | "failed" | "cancelled" | "timeout";
+
+export interface Payment {
+  id: number;
+  order: number;
+  order_reference: string;
+  phone: string;
+  amount: number;
+  status: PaymentStatus;
+  mpesa_receipt: string;
+  result_desc: string;
+  needs_review: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Dashboard {
+  generated_at: string;
+  products_active: number;
+  products_low_stock: number;
+  products_out_of_stock: number;
+  stock_value_at_cost: string;
+  orders_today: number;
+  orders_pending: number;
+  payments_needing_review: number;
+  revenue_last_30_days: string;
+  top_products_last_30_days: { sku: string; name: string; units: number }[];
+}
+
+export interface AuditEntry {
+  id: number;
+  actor: number | null;
+  actor_username: string | null;
+  action: string;
+  entity: string;
+  entity_id: string;
+  metadata: Record<string, unknown>;
+  ip_address: string | null;
+  created_at: string;
+}

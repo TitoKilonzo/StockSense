@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+*.sqlite3
+.env
+staticfiles/
+.pytest_cache/
+.coverage
+htmlcov/
+node_modules/
+.next/
+venv/
+.venv/
+*.tsbuildinfo
+next-env.d.ts
+frontend/.env.local
+.DS_Store

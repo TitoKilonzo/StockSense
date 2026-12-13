@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: stocksense
+      POSTGRES_USER: stocksense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stocksense-dev}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U stocksense -d stocksense"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY in your shell or a .env file}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      POSTGRES_DB: stocksense
+      POSTGRES_USER: stocksense
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stocksense-dev}
+      POSTGRES_HOST: db
+      # Next.js forwards the real client address, so trust exactly one proxy hop for rate limiting.
+      NUM_PROXIES: "1"
+      TRUST_X_FORWARDED_FOR: "1"
+      # Payments stay off until all of these are set. See README, "M-Pesa setup".
+      MPESA_ENV: ${MPESA_ENV:-sandbox}
+      MPESA_CONSUMER_KEY: ${MPESA_CONSUMER_KEY:-}
+      MPESA_CONSUMER_SECRET: ${MPESA_CONSUMER_SECRET:-}
+      MPESA_SHORTCODE: ${MPESA_SHORTCODE:-}
+      MPESA_PASSKEY: ${MPESA_PASSKEY:-}
+      MPESA_CALLBACK_BASE_URL: ${MPESA_CALLBACK_BASE_URL:-}
+      MPESA_CALLBACK_SECRET: ${MPESA_CALLBACK_SECRET:-}
+    ports:
+      # Safaricom's callback and the API docs reach Django here. Browsers only ever talk to the frontend.
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_SHOP_NAME: ${NEXT_PUBLIC_SHOP_NAME:-Soko Corner}
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8000
+      # Cookies are Secure by default. Plain http on localhost needs this set to 0; keep it 1 in production behind HTTPS.
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
