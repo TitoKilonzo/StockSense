@@ -7,6 +7,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stocksense-dev}
     volumes:
       - pgdata:/var/lib/postgresql/data
+    ports:
+      # Local development only: lets `manage.py` on your machine reach the database. Remove in production.
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U stocksense -d stocksense"]
       interval: 5s
@@ -45,7 +48,7 @@ services:
     build:
       context: ./frontend
       args:
-        NEXT_PUBLIC_SHOP_NAME: ${NEXT_PUBLIC_SHOP_NAME:-Soko Corner}
+        NEXT_PUBLIC_SHOP_NAME: ${NEXT_PUBLIC_SHOP_NAME:-StockSense}
     depends_on:
       - backend
     environment:

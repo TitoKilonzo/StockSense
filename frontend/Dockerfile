@@ -8,7 +8,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # The shop name is baked into the build (manifest, header), so pass it as a build argument.
-ARG NEXT_PUBLIC_SHOP_NAME="Soko Corner"
+ARG NEXT_PUBLIC_SHOP_NAME="StockSense"
 ENV NEXT_PUBLIC_SHOP_NAME=$NEXT_PUBLIC_SHOP_NAME NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 

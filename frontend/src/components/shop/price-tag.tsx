@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { CategoryIcon } from "@/lib/category-icons";
+import { ShoppingBasket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { addToCart } from "@/lib/cart";
@@ -24,13 +26,18 @@ export function PriceTag({ product }: { product: ShopProduct }) {
   const soldOut = product.availability === "out";
   return (
     <li className="tag flex flex-col gap-3 p-4 pt-10">
-      <div className="flex flex-col gap-1">
-        <p className="text-sm text-bark">{product.category_name}</p>
-        <h3 className="text-lg font-bold leading-snug">
-          <Link href={`/products/${product.id}`} className="underline-offset-4 hover:underline">
-            {product.name}
-          </Link>
-        </h3>
+      <div className="flex items-start gap-3">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-cocoa-800 text-sand-100">
+          <CategoryIcon name={product.category_name} className="h-6 w-6" />
+        </span>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <p className="text-sm text-bark">{product.category_name}</p>
+          <h3 className="text-lg font-bold leading-snug">
+            <Link href={`/products/${product.id}`} className="underline-offset-4 hover:underline">
+              {product.name}
+            </Link>
+          </h3>
+        </div>
       </div>
       <div className="mt-auto flex items-end justify-between gap-2">
         <p className="font-display text-2xl font-extrabold tabular-nums">{kes(product.price)}</p>
@@ -45,6 +52,7 @@ export function PriceTag({ product }: { product: ShopProduct }) {
           toast.ok(`${product.name} added to your cart.`);
         }}
       >
+        {!soldOut && <ShoppingBasket className="h-4 w-4" aria-hidden />}
         {soldOut ? "Sold out" : "Add to cart"}
       </Button>
     </li>

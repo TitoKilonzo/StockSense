@@ -3,10 +3,28 @@
 import os
 from datetime import timedelta
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def load_env_file(path):
+    """Read KEY=VALUE lines from a .env file. Real environment variables always win."""
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip("\"'"))
+
+
+# Local development: copy .env.example to .env and edit it. The test suite stays hermetic and ignores it.
+if os.environ.get("DJANGO_SETTINGS_MODULE") != "config.test_settings":
+    load_env_file(BASE_DIR / ".env")
 
 
 def env_list(name, default=""):
@@ -74,8 +92,37 @@ TEMPLATES = [
 
 AUTH_USER_MODEL = "accounts.User"
 
-# --- Database: PostgreSQL with a connection pool when configured, SQLite for quick local runs. ---
-if os.environ.get("POSTGRES_DB"):
+# --- Database: one connection URL (DATABASE_URL or POSTGRES_URL, the format Prisma, Neon, Supabase, Railway and Render use),
+# or separate POSTGRES_* variables. PostgreSQL gets a connection pool. SQLite is the fallback for quick local runs. ---
+def database_from_url(url):
+    parsed = urlparse(url)
+    if parsed.scheme not in ("postgres", "postgresql"):
+        raise ImproperlyConfigured("DATABASE_URL must start with postgresql:// (or postgres://).")
+    query = {k: v[-1] for k, v in parse_qs(parsed.query).items()}
+    config = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": unquote(parsed.path.lstrip("/")),
+        "USER": unquote(parsed.username or ""),
+        "PASSWORD": unquote(parsed.password or ""),
+        "HOST": parsed.hostname or "localhost",
+        "PORT": str(parsed.port or 5432),
+        "OPTIONS": {},
+    }
+    if "sslmode" in query:
+        config["OPTIONS"]["sslmode"] = query["sslmode"]
+    if query.get("pgbouncer") == "true":
+        # Behind a transaction-mode pooler (Prisma's pgbouncer=true flag): let the pooler do the pooling.
+        config["DISABLE_SERVER_SIDE_CURSORS"] = True
+    else:
+        config["OPTIONS"]["pool"] = {"min_size": 2, "max_size": 10}
+    # Other Prisma-only parameters (schema, connection_limit, connect_timeout) are ignored on purpose.
+    return config
+
+
+DATABASE_URL = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
+if DATABASE_URL:
+    DATABASES = {"default": database_from_url(DATABASE_URL)}
+elif os.environ.get("POSTGRES_DB"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",

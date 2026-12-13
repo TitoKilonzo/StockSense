@@ -5,12 +5,15 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 import { useCart } from "@/lib/cart";
 import { useOnline } from "@/lib/hooks";
-import { useSession, TEAM_ROLES, hasRole } from "@/lib/session";
-import { SHOP_NAME, SHOP_TAGLINE } from "@/lib/config";
+import { useSession } from "@/lib/session";
+import { Logo } from "@/components/brand/logo";
+import { SiteFooter } from "./site-footer";
+import { Container } from "./container";
+import { LogIn, LogOut, ReceiptText, ShoppingCart, Store } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-const LINK = "flex min-h-11 items-center border-b-4 px-1 text-base font-semibold";
+const LINK = "flex min-h-11 items-center gap-2 border-b-4 px-1 text-base font-semibold";
 
 function NavLink({ href, children }: { href: string; children: React.ReactNode }) {
   const path = usePathname();
@@ -23,13 +26,32 @@ function NavLink({ href, children }: { href: string; children: React.ReactNode }
 }
 
 /** usePathname needs a Suspense boundary under Cache Components; the fallback shows the same links, unmarked. */
-function MainLinks({ cartLabel, active }: { cartLabel: string; active: boolean }) {
+function MainLinks({ count, active }: { count: number; active: boolean }) {
   const Item = active ? NavLink : PlainLink;
   return (
     <>
-      <Item href="/">Shop</Item>
-      <Item href="/orders">My orders</Item>
-      <Item href="/cart">{cartLabel}</Item>
+      <Item href="/">
+        <Store className="h-5 w-5" aria-hidden />
+        <span className="hidden sm:inline">Shop</span>
+        <span className="sm:hidden sr-only">Shop</span>
+      </Item>
+      <Item href="/orders">
+        <ReceiptText className="h-5 w-5" aria-hidden />
+        <span className="hidden sm:inline">My orders</span>
+        <span className="sr-only sm:hidden">My orders</span>
+      </Item>
+      <Item href="/cart">
+        <span className="relative inline-flex">
+          <ShoppingCart className="h-5 w-5" aria-hidden />
+          {count > 0 && (
+            <span className="absolute -right-2.5 -top-2 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-tq-400 px-1 text-[11px] font-bold leading-none text-cocoa-950">
+              {count}
+            </span>
+          )}
+        </span>
+        <span className="hidden sm:inline">Cart</span>
+        <span className="sr-only sm:hidden">Cart, {count} items</span>
+      </Item>
     </>
   );
 }
@@ -47,23 +69,25 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useSession();
   const online = useOnline();
   return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="bg-cocoa-900 text-sand-50">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 pt-3">
-          <Link href="/" className="font-display text-2xl font-extrabold tracking-tight">
-            {SHOP_NAME}
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
+      <header className="sticky top-0 z-30 border-b border-cocoa-700 bg-cocoa-900/95 text-sand-50 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-2">
+          <Link href="/" aria-label="StockSense home" className="pb-2">
+            <Logo className="text-xl sm:text-2xl" markClassName="h-8 w-8" />
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-5">
-            <Suspense fallback={<MainLinks cartLabel="Cart" active={false} />}>
-              <MainLinks cartLabel={count > 0 ? `Cart (${count})` : "Cart"} active />
+          <nav aria-label="Main" className="flex items-center gap-4 sm:gap-6">
+            <Suspense fallback={<MainLinks count={0} active={false} />}>
+              <MainLinks count={count} active />
             </Suspense>
             {user ? (
-              <button type="button" onClick={() => logout()} className="min-h-11 text-sm font-semibold underline-offset-4 hover:underline">
-                Sign out
+              <button type="button" onClick={() => logout()} className="mb-1 flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline underline-offset-4">
+                <LogOut className="h-5 w-5" aria-hidden />
+                <span className="hidden sm:inline">Sign out</span>
+                <span className="sr-only sm:hidden">Sign out</span>
               </button>
             ) : (
-              <Link href="/login" className={buttonClasses("secondary", "sm")}>
-                Sign in
+              <Link href="/login" className={buttonClasses("secondary", "sm", "mb-1 gap-2")}>
+                <LogIn className="h-4 w-4" aria-hidden /> Sign in
               </Link>
             )}
           </nav>
@@ -74,19 +98,10 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
           </p>
         )}
       </header>
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 text-sand-50">
-        {children}
+      <main id="main" className="w-full flex-1 text-sand-50">
+        <Container>{children}</Container>
       </main>
-      <footer className="border-t border-cocoa-700 px-4 py-6 text-sm text-latte">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-          <p>{SHOP_TAGLINE}</p>
-          {hasRole(user, TEAM_ROLES) && (
-            <Link href="/admin" className="font-semibold text-sand-50 underline underline-offset-4">
-              Open the shop dashboard
-            </Link>
-          )}
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

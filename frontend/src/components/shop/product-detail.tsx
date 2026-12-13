@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 import { AvailabilityBadge, toCartProduct } from "./price-tag";
+import { CategoryIcon } from "@/lib/category-icons";
+import { ArrowLeft } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ErrorNote, Loading } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
@@ -27,11 +29,16 @@ export function ProductDetail({ id }: { id: string }) {
   const soldOut = data.availability === "out";
   return (
     <div className="flex max-w-xl flex-col gap-5">
-      <Link href="/" className="text-sm font-semibold underline underline-offset-4">
-        Back to the shop
+      <Link href="/" className="inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4">
+        <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the shop
       </Link>
       <div className="tag flex flex-col gap-4 p-6 pt-12">
-        <p className="text-sm text-bark">{data.category_name}</p>
+        <p className="flex items-center gap-2 text-sm text-bark">
+          <span className="grid h-10 w-10 place-items-center rounded-lg bg-cocoa-800 text-sand-100">
+            <CategoryIcon name={data.category_name} className="h-5 w-5" />
+          </span>
+          {data.category_name}
+        </p>
         <h1 className="text-3xl font-extrabold leading-tight">{data.name}</h1>
         {data.description && <p className="max-w-prose text-bark">{data.description}</p>}
         <div className="flex items-center justify-between">

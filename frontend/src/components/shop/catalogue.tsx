@@ -10,6 +10,8 @@ import { PriceTag } from "./price-tag";
 import { useDebounced, usePage, usePaged } from "@/lib/hooks";
 import { errorText, withQuery } from "@/lib/api";
 import { cn } from "@/lib/cn";
+import { CategoryIcon } from "@/lib/category-icons";
+import { LayoutGrid } from "lucide-react";
 import type { Category, ShopProduct } from "@/lib/types";
 
 const PAGE_SIZE = 24;
@@ -62,10 +64,11 @@ export function Catalogue() {
                 aria-pressed={active}
                 onClick={() => window.history.replaceState(null, "", withQuery("/", { q: search, category: String(c.id) }))}
                 className={cn(
-                  "min-h-10 rounded-full border-2 px-4 text-sm font-semibold",
+                  "inline-flex min-h-10 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold",
                   active ? "border-sand-100 bg-sand-100 text-cocoa-900" : "border-cocoa-600 hover:border-latte",
                 )}
               >
+                {c.id === "" ? <LayoutGrid className="h-4 w-4" aria-hidden /> : <CategoryIcon name={c.name} className="h-4 w-4" />}
                 {c.name}
               </button>
             </li>

@@ -14,16 +14,20 @@ One Next.js app serves two areas: the customer shop at `/` and the shop-team das
 
 ## Run it locally
 
-**1. API**
+**1. Database and API** (PostgreSQL 16, the same engine as production)
 
 ```bash
+docker compose up -d db               # PostgreSQL on localhost:5432
 cd backend
+cp .env.example .env                  # already points at that database; edit as needed
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 python manage.py migrate
 python manage.py seed_demo            # demo users, 22 products, one year of synthetic sales
-NUM_PROXIES=1 python manage.py runserver
+python manage.py runserver
 ```
+
+`manage.py` and gunicorn read `backend/.env` automatically, and real environment variables always win over it. No Docker? Comment out `DATABASE_URL` in `.env` and the API falls back to SQLite. Set `NUM_PROXIES=1` in `.env` once the web app is in front, so rate limits count each customer separately.
 
 - API docs (Swagger UI): http://127.0.0.1:8000/api/docs/
 - Demo logins `owner` (admin), `manager`, `cashier` (staff), `customer`. Password `ChangeMe-123!`, local development only. Pass `--password` to choose your own.
@@ -32,7 +36,7 @@ NUM_PROXIES=1 python manage.py runserver
 
 ```bash
 cd frontend
-cp .env.example .env           # set COOKIE_SECURE=0 for plain-http local runs
+cp .env.example .env                  # set COOKIE_SECURE=0 for plain-http local runs
 npm install
 npm run dev                           # http://localhost:3000
 ```
@@ -69,10 +73,12 @@ How the callback is protected: the secret is part of the URL and compared in con
 | `NUM_PROXIES` | backend | `1` when Next.js sits in front. `0` ignores `X-Forwarded-For`, so a client can't dodge rate limits by forging it. |
 | `TRUST_X_FORWARDED_FOR` | backend | `1` to record the forwarded client address in the audit log. |
 | `MPESA_*` | backend | Daraja credentials, see above. `MPESA_BASE_URL` is for the mock only and is refused in production. |
-| `POSTGRES_*`, `REDIS_URL`, `SENTRY_DSN` | backend | Optional. SQLite is used when `POSTGRES_DB` is unset. |
+| `DATABASE_URL` | backend | PostgreSQL connection URL, as Prisma, Neon, Supabase, Railway and Render give it (`POSTGRES_URL` also works). Add `?sslmode=require` for hosted databases. Connections are pooled. |
+| `POSTGRES_*` | backend | Alternative to the URL: `POSTGRES_DB`, `_USER`, `_PASSWORD`, `_HOST`, `_PORT`. SQLite is used only when neither is set. |
+| `REDIS_URL`, `SENTRY_DSN` | backend | Optional. |
 | `BACKEND_URL` | frontend | Where Next.js reaches Django. Server side only. |
 | `COOKIE_SECURE` | frontend | Defaults to on in production builds. Set `0` only to test over plain http. |
-| `NEXT_PUBLIC_SHOP_NAME` | frontend | Shop name in the header, manifest and install prompt. Set at build time. |
+| `NEXT_PUBLIC_SHOP_NAME` | frontend | Name in the header, footer, manifest and install prompt. Defaults to StockSense; set a retailer's own name for a white-labelled shop. Set at build time. |
 
 ## Tests and checks
 
@@ -129,6 +135,8 @@ All documented in the OpenAPI schema at `/api/schema/`.
 ### Look and feel
 
 A Kenyan duka counter. Palette split 60/30/10: Deep Cocoa `#2A1912` (canvas), Warm Sand `#F0E2C8` (price tags, receipts, dashboard sheets) and Bright Turquoise `#25DCCD` (primary actions, active navigation, focus rings and the PAID stamp). Products are price tags, orders are till receipts. Headings use Bricolage Grotesque and body text Instrument Sans, both self-hosted. All text and control colour pairs pass WCAG AA.
+
+**Brand, icons and images.** The StockSense mark (a price tag whose bars climb) lives in `frontend/src/components/brand/logo.tsx`, with the favicon in `src/app/icon.svg` and the install icons in `public/icons/`. Interface icons come from Lucide. The hero and sign-in pictures are an original shelf illustration (`public/images/hero.webp`, 16 KB). To use a real photograph, save a compressed WebP or JPEG over that file, or point the `backgroundImage` in `src/app/(shop)/page.tsx` and `components/shop/auth-shell.tsx` at your own. Products have no photos yet (no uploads), so each price tag shows its category icon.
 
 ## Performance and safety checklist
 

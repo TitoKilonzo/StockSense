@@ -6,19 +6,20 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Loading } from "@/components/ui/states";
 import { cn } from "@/lib/cn";
-import { SHOP_NAME } from "@/lib/config";
+import { Logo } from "@/components/brand/logo";
+import { ClipboardList, History, LayoutDashboard, LogOut, Package, ScrollText, Smartphone, Store, Users, type LucideIcon } from "lucide-react";
 import { ROLE_LABEL, fullName } from "@/lib/format";
 import { MANAGER_ROLES, TEAM_ROLES, hasRole, useSession } from "@/lib/session";
 import type { Role } from "@/lib/types";
 
-const NAV: { href: string; label: string; roles: Role[] }[] = [
-  { href: "/admin", label: "Dashboard", roles: TEAM_ROLES },
-  { href: "/admin/products", label: "Products", roles: TEAM_ROLES },
-  { href: "/admin/stock", label: "Stock ledger", roles: TEAM_ROLES },
-  { href: "/admin/orders", label: "Orders", roles: TEAM_ROLES },
-  { href: "/admin/payments", label: "Payments", roles: MANAGER_ROLES },
-  { href: "/admin/users", label: "Users", roles: ["admin"] },
-  { href: "/admin/audit", label: "Audit log", roles: ["admin"] },
+const NAV: { href: string; label: string; roles: Role[]; Icon: LucideIcon }[] = [
+  { href: "/admin", label: "Dashboard", Icon: LayoutDashboard, roles: TEAM_ROLES },
+  { href: "/admin/products", label: "Products", Icon: Package, roles: TEAM_ROLES },
+  { href: "/admin/stock", label: "Stock ledger", Icon: History, roles: TEAM_ROLES },
+  { href: "/admin/orders", label: "Orders", Icon: ClipboardList, roles: TEAM_ROLES },
+  { href: "/admin/payments", label: "Payments", Icon: Smartphone, roles: MANAGER_ROLES },
+  { href: "/admin/users", label: "Users", Icon: Users, roles: ["admin"] },
+  { href: "/admin/audit", label: "Audit log", Icon: ScrollText, roles: ["admin"] },
 ];
 
 export function AdminShell({ children }: { children: ReactNode }) {
@@ -55,8 +56,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col md:flex-row">
       <aside className="bg-cocoa-950 text-sand-50 md:sticky md:top-0 md:h-dvh md:w-60 md:shrink-0">
         <div className="flex items-center justify-between gap-3 px-4 pt-4 md:flex-col md:items-start md:pb-4">
-          <Link href="/admin" className="font-display text-xl font-extrabold">
-            {SHOP_NAME}
+          <Link href="/admin" aria-label="StockSense dashboard">
+            <Logo className="text-xl" markClassName="h-8 w-8" />
           </Link>
           <p className="text-sm text-latte">
             {fullName(user)} <span className="text-sand-50">({ROLE_LABEL[user.role]})</span>
@@ -73,16 +74,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 active(n.href) ? "border-tq-400 bg-cocoa-800" : "border-transparent hover:bg-cocoa-900",
               )}
             >
+              <n.Icon className="mr-2.5 h-5 w-5 shrink-0" aria-hidden strokeWidth={1.75} />
               {n.label}
             </Link>
           ))}
         </nav>
         <div className="flex gap-4 px-4 pb-3 text-sm md:absolute md:bottom-0 md:flex-col md:gap-1 md:pb-5">
-          <Link href="/" className="font-semibold underline underline-offset-4">
-            View the shop
+          <Link href="/" className="inline-flex items-center gap-2 font-semibold underline-offset-4 hover:underline">
+            <Store className="h-4 w-4" aria-hidden /> View the shop
           </Link>
-          <button type="button" onClick={() => logout()} className="text-left font-semibold underline underline-offset-4">
-            Sign out
+          <button type="button" onClick={() => logout()} className="inline-flex items-center gap-2 text-left font-semibold underline-offset-4 hover:underline">
+            <LogOut className="h-4 w-4" aria-hidden /> Sign out
           </button>
         </div>
       </aside>
