@@ -17,20 +17,23 @@ One Next.js app serves two areas: the customer shop at `/` and the shop-team das
 **1. Database and API** (PostgreSQL 16, the same engine as production)
 
 ```bash
+# Make a database password just for this machine. Nothing secret is committed to the repository.
+export POSTGRES_PASSWORD="$(python -c 'import secrets; print(secrets.token_hex(16))')"
 docker compose up -d db               # PostgreSQL on localhost:5432
 cd backend
-cp .env.example .env                  # already points at that database; edit as needed
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-python manage.py migrate
-python manage.py seed_demo            # demo users, 22 products, one year of synthetic sales
-python manage.py runserver
+cp .env.example .env
+echo "DATABASE_URL=postgresql://stocksense:${POSTGRES_PASSWORD}@localhost:5432/stocksense" >> .env
+py -m venv .venv && .venv\Scripts\Activate.ps1
+py -m pip install -r requirements.txt 
+py manage.py migrate
+py manage.py seed_demo            # demo users, 22 products, one year of synthetic sales; prints a random demo password once
+py manage.py runserver
 ```
 
-`manage.py` and gunicorn read `backend/.env` automatically, and real environment variables always win over it. No Docker? Comment out `DATABASE_URL` in `.env` and the API falls back to SQLite. Set `NUM_PROXIES=1` in `.env` once the web app is in front, so rate limits count each customer separately.
+`manage.py` and gunicorn read `backend/.env` automatically, and real environment variables always win over it. `.env` is git-ignored. No Docker? Skip the first two lines and the `DATABASE_URL` line, and the API falls back to SQLite. Set `NUM_PROXIES=1` in `.env` once the web app is in front, so rate limits count each customer separately.
 
 - API docs (Swagger UI): http://127.0.0.1:8000/api/docs/
-- Demo logins `owner` (admin), `manager`, `cashier` (staff), `customer`. Password `ChangeMe-123!`, local development only. Pass `--password` to choose your own.
+- Demo logins `owner` (admin), `manager`, `cashier` (staff), `customer`. The seed command prints a random password for all four when you run it locally (copy it then); pass `--password` or set `DEMO_PASSWORD` to choose your own. Demo accounts are for local development only.
 
 **2. Web app** (Node 22)
 
@@ -68,7 +71,7 @@ How the callback is protected: the secret is part of the URL and compared in con
 
 | Variable | Where | Purpose |
 | --- | --- | --- |
-| `DJANGO_SECRET_KEY` | backend | Required unless `DJANGO_DEBUG=1`. The app refuses to start without it in production. |
+| `DJANGO_SECRET_KEY` | backend | Required unless `DJANGO_DEBUG=1` (local runs make a random one in the git-ignored `.dev-secret-key`). The app refuses to start without it in production. |
 | `DJANGO_ALLOWED_HOSTS` | backend | Include the hostname Next.js uses to reach Django (`backend` in Docker). |
 | `NUM_PROXIES` | backend | `1` when Next.js sits in front. `0` ignores `X-Forwarded-For`, so a client can't dodge rate limits by forging it. |
 | `TRUST_X_FORWARDED_FOR` | backend | `1` to record the forwarded client address in the audit log. |
@@ -78,12 +81,15 @@ How the callback is protected: the secret is part of the URL and compared in con
 | `REDIS_URL`, `SENTRY_DSN` | backend | Optional. |
 | `BACKEND_URL` | frontend | Where Next.js reaches Django. Server side only. |
 | `COOKIE_SECURE` | frontend | Defaults to on in production builds. Set `0` only to test over plain http. |
+| `ANTHROPIC_API_KEY` | backend | Optional. Turns on the Claude-powered Ghala assistant. Without it a built-in rule-based fallback answers. Set it in the environment only, never in code. |
+| `ASSISTANT_MODEL`, `ASSISTANT_NAME` | backend | Model id (default `claude-haiku-5-5`) and the assistant's name (default Ghala). |
+| `NEXT_PUBLIC_ASSISTANT_NAME` | frontend | Name on the chat button. Set at build time, keep it equal to `ASSISTANT_NAME`. |
 | `NEXT_PUBLIC_SHOP_NAME` | frontend | Name in the header, footer, manifest and install prompt. Defaults to StockSense; set a retailer's own name for a white-labelled shop. Set at build time. |
 
 ## Tests and checks
 
 ```bash
-cd backend && python manage.py test            # 98 tests, about 94% coverage
+cd backend && python manage.py test            # 128 tests
 cd backend && coverage run manage.py test && coverage report
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
@@ -119,9 +125,19 @@ The dashboard hides what a role can't use, but the API is what enforces it.
 | Catalogue | `products/` (+ `adjust-stock`, `low-stock`, `movements`), `categories/`, `stock-movements/` |
 | Orders | `orders/` (+ `cancel`, `set-status`) |
 | Payments | `payments/` (create sends the STK prompt; `refresh` asks Safaricom), `payments/callback/<secret>/` |
+| Analytics (managers and admins) | `analytics/overview/?days=7..365`, `analytics/export/?dataset=daily|products` (CSV) |
+| Assistant (open to everyone, 20 requests a minute) | `assistant/chat/` |
 | Users and reporting | `users/`, `audit-logs/`, `dashboard/`, `health/` |
 
 All documented in the OpenAPI schema at `/api/schema/`.
+
+## Analytics dashboard
+
+`/admin/analytics` (managers and admins): sales, orders, average order and estimated margin against the previous period; daily sales with a 7-day average; a 14-day baseline forecast (same weekday over the last four weeks, the bar the ML model must beat); weekday rhythm, category and product rankings, ABC classes, stock cover against supplier lead time, and cash tied up in slow movers. Charts are hand-built SVG with hover and arrow-key readout plus a table view. Margin uses current cost prices, so it is an estimate. CSV exports are audit-logged and guard against spreadsheet formula injection.
+
+## Ghala, the assistant
+
+A chat button in the shop and the admin area. Ghala (Swahili for granary) answers in English or Swahili. It only calls read-only tools, and every tool checks the signed-in user's role itself, so the model cannot widen access: visitors get public prices and availability, customers add their own orders, staff add low stock and payments to review, managers add sales figures. Tool results are treated as data, history and message length are capped, and no message content is logged. With `ANTHROPIC_API_KEY` set it uses Claude with tool calling; without one a keyword fallback answers. Live model calls are not exercised by the test suite, which uses a fake client.
 
 ## Design decisions
 
@@ -156,3 +172,10 @@ A Kenyan duka counter. Palette split 60/30/10: Deep Cocoa `#2A1912` (canvas), Wa
 ## About the demo data
 
 `seed_demo` produces **synthetic** sales: weekday and month-end patterns, school-term spikes, a December uplift, supplier lead times and occasional stock-outs. It exists so the forecasting model can be built before real shop data is available. Do not present it as real sales in the final demonstration; label it as simulated.
+
+## Keeping secrets out of git
+
+- No credential is committed: passwords, keys and tokens come from environment variables or the git-ignored `.env`. The `.env.example` files hold only variable names and placeholders.
+- Demo and test passwords are generated at run time, never written in code.
+- `.pre-commit-config.yaml` runs gitleaks before every commit (`pip install pre-commit && pre-commit install`).
+- If a real secret was ever pushed, rotate it first (a new key, a new database password, a new Daraja app secret), then remove it from history. Deleting it in a later commit does not remove it from earlier ones.

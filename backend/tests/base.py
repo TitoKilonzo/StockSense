@@ -1,3 +1,5 @@
+import secrets
+
 from django.core.cache import cache
 from rest_framework.test import APITestCase
 
@@ -5,7 +7,7 @@ from accounts.models import User
 from catalog.models import Category, Product
 
 API = "/api/v1"
-PASSWORD = "Str0ng-Pass-123"
+PASSWORD = "Aa1-" + secrets.token_urlsafe(12)  # random per run, never a literal
 
 
 class BaseAPITestCase(APITestCase):

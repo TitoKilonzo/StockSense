@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: stocksense
       POSTGRES_USER: stocksense
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stocksense-dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your shell or a .env file}
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
@@ -27,7 +27,7 @@ services:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
       POSTGRES_DB: stocksense
       POSTGRES_USER: stocksense
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stocksense-dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your shell or a .env file}
       POSTGRES_HOST: db
       # Next.js forwards the real client address, so trust exactly one proxy hop for rate limiting.
       NUM_PROXIES: "1"

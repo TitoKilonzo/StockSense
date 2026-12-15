@@ -1,3 +1,4 @@
+import secrets
 from unittest.mock import patch
 
 from rest_framework import status
@@ -8,6 +9,9 @@ from accounts.validators import normalize_msisdn
 from audit.models import AuditLog
 
 from .base import API, PASSWORD, BaseAPITestCase
+
+NEW_PW_1, NEW_PW_2, NEW_PW_3 = ("Bb2-" + secrets.token_urlsafe(10) for _ in range(3))  # generated per run
+
 
 
 class MsisdnTests(BaseAPITestCase):
@@ -28,7 +32,7 @@ class MsisdnTests(BaseAPITestCase):
 class AuthTests(BaseAPITestCase):
     def register(self, **overrides):
         payload = {
-            "username": "newbie", "email": "Newbie@Example.com", "password": "Another-Str0ng-1",
+            "username": "newbie", "email": "Newbie@Example.com", "password": NEW_PW_1,
             "phone": "0712345678",
         }
         payload.update(overrides)
@@ -84,12 +88,12 @@ class AuthTests(BaseAPITestCase):
 
     def test_change_password(self):
         client = self.act_as(self.customer)
-        bad = client.post(f"{API}/auth/change-password/", {"old_password": "wrong", "new_password": "Brand-New-Pass-9"})
+        bad = client.post(f"{API}/auth/change-password/", {"old_password": "wrong", "new_password": NEW_PW_2})
         self.assertEqual(bad.status_code, 400)
-        ok = client.post(f"{API}/auth/change-password/", {"old_password": PASSWORD, "new_password": "Brand-New-Pass-9"})
+        ok = client.post(f"{API}/auth/change-password/", {"old_password": PASSWORD, "new_password": NEW_PW_2})
         self.assertEqual(ok.status_code, 204)
         self.customer.refresh_from_db()
-        self.assertTrue(self.customer.check_password("Brand-New-Pass-9"))
+        self.assertTrue(self.customer.check_password(NEW_PW_2))
 
     def test_login_is_rate_limited(self):
         with patch.dict(ScopedRateThrottle.THROTTLE_RATES, {"auth": "3/min"}):
@@ -112,12 +116,12 @@ class UserManagementTests(BaseAPITestCase):
     def test_admin_creates_staff_and_changes_role(self):
         client = self.act_as(self.admin)
         created = client.post(f"{API}/users/", {
-            "username": "till1", "email": "till1@example.com", "password": "Cashier-Pass-77", "role": "staff",
+            "username": "till1", "email": "till1@example.com", "password": NEW_PW_3, "role": "staff",
         })
         self.assertEqual(created.status_code, 201)
         user = User.objects.get(username="till1")
         self.assertEqual(user.role, "staff")
-        self.assertTrue(user.check_password("Cashier-Pass-77"))
+        self.assertTrue(user.check_password(NEW_PW_3))
 
         updated = client.patch(f"{API}/users/{user.pk}/", {"role": "manager"})
         self.assertEqual(updated.status_code, 200)

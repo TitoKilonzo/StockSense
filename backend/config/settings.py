@@ -2,6 +2,7 @@
 
 import os
 from datetime import timedelta
+import secrets
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 
@@ -36,7 +37,11 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     if DEBUG:
-        SECRET_KEY = "dev-only-insecure-key-do-not-use-in-production"
+        # Local development only: make one random key on first run and keep it (git-ignored) so sign-ins survive restarts.
+        _key_file = BASE_DIR / ".dev-secret-key"
+        if not _key_file.exists():
+            _key_file.write_text(secrets.token_urlsafe(50), encoding="utf-8")
+        SECRET_KEY = _key_file.read_text(encoding="utf-8").strip()
     else:
         raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (or DJANGO_DEBUG=1 for local development).")
 
@@ -57,6 +62,8 @@ INSTALLED_APPS = [
     "catalog",
     "orders",
     "payments",
+    "analytics",
+    "assistant",
     "audit",
 ]
 
@@ -186,7 +193,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
         "rest_framework.throttling.ScopedRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "auth": "20/min", "payment": "10/min", "shop": "300/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "auth": "20/min", "payment": "10/min", "shop": "300/min", "assistant": "20/min"},
     # How many trusted proxies sit in front of Django. 0 = ignore X-Forwarded-For (it can be forged by clients).
     # Set 1 when the Next.js server forwards the real client IP.
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
@@ -207,6 +214,8 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "OrderStatusEnum": "orders.models.Order.Status",
         "PaymentStatusEnum": "payments.models.Payment.Status",
+        "UserRoleEnum": "accounts.models.User.Role",
+        "ChatRoleEnum": "assistant.views.Role",
     },
 }
 
@@ -256,3 +265,8 @@ if os.environ.get("SENTRY_DSN"):
         sentry_sdk.init(dsn=os.environ["SENTRY_DSN"], traces_sample_rate=0.1, send_default_pii=False)
     except ImportError:
         pass
+
+# AI assistant. The key is read from the environment only; with no key a rule-based fallback answers.
+ASSISTANT_NAME = os.environ.get("ASSISTANT_NAME", "Ghala")
+ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL", "claude-haiku-5-5")
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")

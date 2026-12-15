@@ -1,3 +1,4 @@
+import secrets
 import base64
 from datetime import timedelta
 from unittest.mock import MagicMock, patch
@@ -17,7 +18,7 @@ from payments.services import expire_stale
 
 from .base import API, BaseAPITestCase
 
-SECRET = "s3cret-callback-token-0123456789"
+SECRET = "cb-" + secrets.token_urlsafe(24)
 MPESA_TEST = {
     "ENV": "sandbox", "CONSUMER_KEY": "key", "CONSUMER_SECRET": "secret", "SHORTCODE": "174379",
     "PASSKEY": "PASSKEY", "CALLBACK_BASE_URL": "https://api.example.co.ke/", "CALLBACK_SECRET": SECRET,

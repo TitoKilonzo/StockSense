@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { Assistant } from "@/components/assistant/assistant";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Loading } from "@/components/ui/states";
 import { cn } from "@/lib/cn";
 import { Logo } from "@/components/brand/logo";
-import { ClipboardList, History, LayoutDashboard, LogOut, Package, ScrollText, Smartphone, Store, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, ClipboardList, History, LayoutDashboard, LogOut, Package, ScrollText, Smartphone, Store, Users, type LucideIcon } from "lucide-react";
 import { ROLE_LABEL, fullName } from "@/lib/format";
 import { MANAGER_ROLES, TEAM_ROLES, hasRole, useSession } from "@/lib/session";
 import type { Role } from "@/lib/types";
@@ -17,6 +18,7 @@ const NAV: { href: string; label: string; roles: Role[]; Icon: LucideIcon }[] = 
   { href: "/admin/products", label: "Products", Icon: Package, roles: TEAM_ROLES },
   { href: "/admin/stock", label: "Stock ledger", Icon: History, roles: TEAM_ROLES },
   { href: "/admin/orders", label: "Orders", Icon: ClipboardList, roles: TEAM_ROLES },
+  { href: "/admin/analytics", label: "Analytics", Icon: BarChart3, roles: MANAGER_ROLES },
   { href: "/admin/payments", label: "Payments", Icon: Smartphone, roles: MANAGER_ROLES },
   { href: "/admin/users", label: "Users", Icon: Users, roles: ["admin"] },
   { href: "/admin/audit", label: "Audit log", Icon: ScrollText, roles: ["admin"] },
@@ -91,6 +93,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <main id="main" className="min-w-0 flex-1 px-4 py-6 text-sand-50 md:px-8">
         <div className="mx-auto max-w-5xl">{children}</div>
       </main>
+      <Assistant />
     </div>
   );
 }

@@ -141,3 +141,39 @@ export interface AuditEntry {
   ip_address: string | null;
   created_at: string;
 }
+
+export interface Kpi {
+  value: number;
+  previous: number;
+  change_pct: number | null;
+}
+
+export interface AnalyticsOverview {
+  days: number;
+  start: string;
+  end: string;
+  kpis: Record<"revenue" | "orders" | "units" | "average_order_value" | "estimated_margin_pct", Kpi>;
+  daily: { date: string; revenue: string; orders: number; units: number; revenue_avg7: string }[];
+  forecast: { date: string; revenue: string }[];
+  weekday: { weekday: number; label: string; average_revenue: string }[];
+  categories: { name: string; revenue: string; units: number; share_pct: number }[];
+  top_products: { product_id: number; sku: string; name: string; category: string; revenue: string; units: number; estimated_margin: string }[];
+  abc: { class: "A" | "B" | "C"; products: number; revenue: string; share_pct: number }[];
+  inventory: {
+    counts: Record<"stockout_risk" | "healthy" | "overstock" | "no_recent_sales", number>;
+    at_risk: StockCover[];
+    tied_up_cash: StockCover[];
+  };
+}
+
+export interface StockCover {
+  product_id: number;
+  sku: string;
+  name: string;
+  stock_on_hand: number;
+  lead_time_days: number;
+  units_per_day: number;
+  days_of_cover: number | null;
+  stock_value_at_cost: string;
+  status: string;
+}

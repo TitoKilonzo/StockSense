@@ -11,3 +11,6 @@ PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 
 # Static files are not served in tests; this also avoids WhiteNoise warning about a missing staticfiles/ folder.
 MIDDLEWARE = [m for m in MIDDLEWARE if "whitenoise" not in m]
+
+# Tests must never call the real Anthropic API, whatever is in the environment.
+ANTHROPIC_API_KEY = ""

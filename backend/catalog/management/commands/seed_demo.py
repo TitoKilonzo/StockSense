@@ -8,6 +8,7 @@ exists so the forecasting model can be built and tested before real shop data is
 import math
 import os
 import random
+import secrets
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
@@ -98,13 +99,16 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--days", type=int, default=365, help="Days of history to simulate (default 365).")
         parser.add_argument("--seed", type=int, default=42, help="Random seed, for repeatable data.")
-        parser.add_argument("--password", help="Password for the demo accounts (or set DEMO_PASSWORD).")
+        parser.add_argument("--password", help="Password for the demo accounts (or set DEMO_PASSWORD). Local runs generate and print a random one.")
         parser.add_argument("--reset", action="store_true", help="Delete existing products, orders and stock history first.")
 
     def handle(self, *args, **options):
-        password = options["password"] or os.environ.get("DEMO_PASSWORD") or ("ChangeMe-123!" if settings.DEBUG else None)
-        if not password:
-            raise CommandError("Pass --password or set DEMO_PASSWORD (a default is only used when DJANGO_DEBUG=1).")
+        password = options["password"] or os.environ.get("DEMO_PASSWORD")
+        generated = not password
+        if generated:
+            if not settings.DEBUG:
+                raise CommandError("Pass --password or set DEMO_PASSWORD (a random one is only generated when DJANGO_DEBUG=1).")
+            password = secrets.token_urlsafe(12)
         if options["days"] < 14:
             raise CommandError("--days must be at least 14.")
         if Product.objects.exists() and not options["reset"]:
@@ -126,7 +130,12 @@ class Command(BaseCommand):
                 f"Seeded {len(products)} products, {Order.objects.count()} orders and "
                 f"{StockMovement.objects.count()} stock movements."
             ))
-            self.stdout.write("Demo logins: owner, manager, cashier, customer (all with the password you supplied).")
+            self.stdout.write("Demo logins: owner, manager, cashier, customer.")
+            if generated:
+                # Shown once, never stored in the repository. Re-run with --reset --password to choose your own.
+                self.stdout.write(self.style.WARNING(f"Password for all four: {password}"))
+            else:
+                self.stdout.write("Password: the one you supplied.")
 
     def _create_users(self, password):
         hashed = make_password(password)

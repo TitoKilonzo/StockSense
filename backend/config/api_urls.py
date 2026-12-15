@@ -2,6 +2,8 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from accounts import views as account_views
+from analytics import views as analytics_views
+from assistant import views as assistant_views
 from audit.views import AuditLogViewSet
 from catalog.views import (
     CategoryViewSet,
@@ -35,5 +37,8 @@ urlpatterns = [
     path("auth/change-password/", account_views.ChangePasswordView.as_view(), name="auth-change-password"),
     path("payments/callback/<str:secret>/", CallbackView.as_view(), name="payment-callback"),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    path("assistant/chat/", assistant_views.ChatView.as_view(), name="assistant-chat"),
+    path("analytics/overview/", analytics_views.OverviewView.as_view(), name="analytics-overview"),
+    path("analytics/export/", analytics_views.ExportView.as_view(), name="analytics-export"),
     path("", include(router.urls)),
 ]

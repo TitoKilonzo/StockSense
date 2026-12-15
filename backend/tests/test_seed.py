@@ -1,3 +1,4 @@
+import secrets
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
@@ -8,7 +9,7 @@ from orders.models import Order
 
 class SeedDemoTests(TestCase):
     def seed(self, **kwargs):
-        call_command("seed_demo", days=60, password="Demo-Pass-12345", verbosity=0, **kwargs)
+        call_command("seed_demo", days=60, password=secrets.token_urlsafe(12), verbosity=0, **kwargs)
 
     def test_seed_builds_a_consistent_ledger(self):
         self.seed()

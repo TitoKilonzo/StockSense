@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 /** Admin content sits on sand sheets laid over the cocoa canvas. */
 export function Sheet({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("rounded-xl bg-sand-100 p-4 text-cocoa-900 sm:p-5", className)}>
+    <section className={cn("min-w-0 rounded-xl bg-sand-100 p-4 text-cocoa-900 sm:p-5", className)}>
       {(title || action) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           {title && <h2 className="text-xl font-bold">{title}</h2>}
