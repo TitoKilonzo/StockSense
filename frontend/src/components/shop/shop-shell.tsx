@@ -7,7 +7,7 @@ import { useCart } from "@/lib/cart";
 import { useOnline } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import { Logo } from "@/components/brand/logo";
-import { Assistant } from "@/components/assistant/assistant";
+import { Assistant } from "@/components/assistant/assistant-lazy";
 import { SiteFooter } from "./site-footer";
 import { Container } from "./container";
 import { LogIn, LogOut, ReceiptText, ShoppingCart, Store } from "lucide-react";

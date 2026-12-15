@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Logo } from "@/components/brand/logo";
-import { MapPin, ReceiptText, ShieldCheck, Smartphone, WifiOff } from "lucide-react";
-import { SHOP_TAGLINE } from "@/lib/config";
+import { InstallButton } from "@/components/pwa/install-button";
+import { ReceiptText, Smartphone } from "lucide-react";
+import { SHOP_NAME, SHOP_TAGLINE } from "@/lib/config";
 
 const COLUMN_TITLE = "font-display text-lg font-bold text-sand-50";
 const LINK = "inline-flex min-h-9 items-center text-latte underline-offset-4 hover:text-sand-50 hover:underline";
@@ -9,13 +10,11 @@ const LINK = "inline-flex min-h-9 items-center text-latte underline-offset-4 hov
 export function SiteFooter() {
   return (
     <footer className="border-t border-cocoa-700 bg-cocoa-950 text-sm text-latte">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr]">
-        <div className="flex flex-col gap-3">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
+        <div className="flex flex-col items-start gap-4">
           <Logo className="text-sand-50" />
-          <p className="max-w-xs">{SHOP_TAGLINE}</p>
-          <p className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 shrink-0" aria-hidden /> Built in Nairobi, Kenya
-          </p>
+          <p className="max-w-xs text-base leading-relaxed">{SHOP_TAGLINE}</p>
+          <InstallButton />
         </div>
 
         <nav aria-label="Shop" className="flex flex-col">
@@ -32,7 +31,7 @@ export function SiteFooter() {
           <Link href="/admin" className={LINK}>Shop team dashboard</Link>
         </nav>
 
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           <h2 className={COLUMN_TITLE}>How it works</h2>
           <p className="flex items-start gap-2.5">
             <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-sand-50" aria-hidden /> Pay with an M-Pesa prompt on your phone.
@@ -40,17 +39,12 @@ export function SiteFooter() {
           <p className="flex items-start gap-2.5">
             <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-sand-50" aria-hidden /> Every order keeps a receipt in your account.
           </p>
-          <p className="flex items-start gap-2.5">
-            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-sand-50" aria-hidden /> Install it on your phone and browse offline.
-          </p>
         </div>
       </div>
       <div className="border-t border-cocoa-800">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs">
-          <p>StockSense: inventory and demand forecasting for Kenyan retail.</p>
-          <p className="flex items-center gap-1.5">
-            <ShieldCheck className="h-4 w-4" aria-hidden /> Sign-in tokens stay in secure cookies, never in your browser storage.
-          </p>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pb-20 pt-4 text-xs">
+          <p>© {SHOP_NAME}. All rights reserved.</p>
+          <p>Prices in Kenya shillings (KSh). Payments by M-Pesa.</p>
         </div>
       </div>
     </footer>

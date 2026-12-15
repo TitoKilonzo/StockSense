@@ -25,7 +25,7 @@ export function PriceTag({ product }: { product: ShopProduct }) {
   const toast = useToast();
   const soldOut = product.availability === "out";
   return (
-    <li className="tag flex flex-col gap-3 p-4 pt-10">
+    <li className="tag flex flex-col gap-3 p-4 pt-10 [contain-intrinsic-size:auto_14rem] [content-visibility:auto]">
       <div className="flex items-start gap-3">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-cocoa-800 text-sand-100">
           <CategoryIcon name={product.category_name} className="h-6 w-6" />

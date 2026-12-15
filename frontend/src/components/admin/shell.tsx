@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { Assistant } from "@/components/assistant/assistant";
+import { Assistant } from "@/components/assistant/assistant-lazy";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Loading } from "@/components/ui/states";
 import { cn } from "@/lib/cn";

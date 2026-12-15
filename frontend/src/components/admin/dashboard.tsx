@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
-import { AdjustStockModal } from "./product-modals";
+import { AdjustStockModal } from "./product-modals-lazy";
 import { PageHead, Sheet } from "./sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -105,7 +105,7 @@ export function DashboardView() {
         </Sheet>
       </div>
       <p className="mt-3 text-sm text-latte">Figures refresh about once a minute. Last updated {dateTime(d.generated_at)}.</p>
-      <AdjustStockModal product={receiving} initialReason="purchase" onClose={() => setReceiving(null)} />
+      {receiving && <AdjustStockModal product={receiving} initialReason="purchase" onClose={() => setReceiving(null)} />}
     </>
   );
 }

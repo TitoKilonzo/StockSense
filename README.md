@@ -23,8 +23,8 @@ docker compose up -d db               # PostgreSQL on localhost:5432
 cd backend
 cp .env.example .env
 echo "DATABASE_URL=postgresql://stocksense:${POSTGRES_PASSWORD}@localhost:5432/stocksense" >> .env
-py -m venv .venv && .venv\Scripts\Activate.ps1
-py -m pip install -r requirements.txt 
+py -m venv .venv && source .venv/bin/activate
+py -m pip install -r requirements.txt
 py manage.py migrate
 py manage.py seed_demo            # demo users, 22 products, one year of synthetic sales; prints a random demo password once
 py manage.py runserver
@@ -89,7 +89,7 @@ How the callback is protected: the secret is part of the URL and compared in con
 ## Tests and checks
 
 ```bash
-cd backend && python manage.py test            # 128 tests
+cd backend && python manage.py test            # 128 tests (frontend: 18)
 cd backend && coverage run manage.py test && coverage report
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
@@ -130,6 +130,10 @@ The dashboard hides what a role can't use, but the API is what enforces it.
 | Users and reporting | `users/`, `audit-logs/`, `dashboard/`, `health/` |
 
 All documented in the OpenAPI schema at `/api/schema/`.
+
+## Pagination and lazy loading
+
+Every list endpoint is paginated (20 a page, up to 100 on request) and every table or grid in the UI uses the numbered pager, which jumps back to the top of the list when the page changes. Loading is deferred wherever the first paint doesn't need it: the Ghala widget and the product dialogs are separate chunks fetched after the page is interactive or when a dialog first opens, product cards use `content-visibility: auto` so off-screen cards aren't laid out, and the sign-in side image is a lazy `<img>` that phones never download. The home hero stays eager because it is the first thing on screen.
 
 ## Analytics dashboard
 

@@ -14,9 +14,11 @@ export function AuthShell({ title, intro, children }: { title: string; intro: st
       </div>
       <aside
         aria-hidden
-        className="relative hidden min-h-[28rem] bg-cover bg-[position:78%_center] md:block"
-        style={{ backgroundImage: "url(/images/hero.webp)" }}
+        className="relative hidden min-h-[28rem] overflow-hidden md:block"
       >
+        {/* A real img so the browser skips it entirely on phones, where this panel is hidden. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/images/hero.webp" alt="" width={1920} height={760} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover object-[78%_center]" />
         <div className="absolute inset-0 bg-gradient-to-t from-cocoa-950 via-cocoa-950/40 to-cocoa-950/10" />
         <ul className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-8 text-sand-50">
           <li className="flex items-center gap-3">

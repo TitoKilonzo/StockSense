@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { AdjustStockModal, CategoriesModal, MovementsModal, ProductFormModal } from "./product-modals";
+import { AdjustStockModal, CategoriesModal, MovementsModal, ProductFormModal } from "./product-modals-lazy";
 import { DataTable, PageHead, Sheet, Toolbar } from "./sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -132,10 +132,10 @@ export function ProductsView() {
           </>
         )}
       </Sheet>
-      <ProductFormModal product={editing} onClose={() => setEditing(null)} />
-      <AdjustStockModal product={adjusting} onClose={() => setAdjusting(null)} />
-      <MovementsModal product={history} onClose={() => setHistory(null)} />
-      <CategoriesModal open={manageCategories} onClose={() => setManageCategories(false)} />
+      {editing && <ProductFormModal product={editing} onClose={() => setEditing(null)} />}
+      {adjusting && <AdjustStockModal product={adjusting} onClose={() => setAdjusting(null)} />}
+      {history && <MovementsModal product={history} onClose={() => setHistory(null)} />}
+      {manageCategories && <CategoriesModal open onClose={() => setManageCategories(false)} />}
     </>
   );
 }
