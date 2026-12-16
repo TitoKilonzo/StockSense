@@ -6,10 +6,19 @@ from .validators import normalize_msisdn
 
 
 class UserSerializer(serializers.ModelSerializer):
+    has_password = serializers.SerializerMethodField()
+    google_linked = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ["id", "username", "email", "first_name", "last_name", "phone", "role", "date_joined"]
+        fields = ["id", "username", "email", "first_name", "last_name", "phone", "role", "date_joined", "has_password", "google_linked"]
         read_only_fields = fields
+
+    def get_has_password(self, obj) -> bool:
+        return obj.has_usable_password()
+
+    def get_google_linked(self, obj) -> bool:
+        return bool(obj.google_sub)
 
 
 class MeUpdateSerializer(serializers.ModelSerializer):

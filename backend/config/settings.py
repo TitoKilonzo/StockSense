@@ -193,7 +193,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
         "rest_framework.throttling.ScopedRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "auth": "20/min", "payment": "10/min", "shop": "300/min", "assistant": "20/min"},
+    "DEFAULT_THROTTLE_RATES": {"anon": "60/min", "user": "600/min", "auth": "20/min", "payment": "10/min", "shop": "300/min", "assistant": "20/min", "otp": "10/min"},
     # How many trusted proxies sit in front of Django. 0 = ignore X-Forwarded-For (it can be forged by clients).
     # Set 1 when the Next.js server forwards the real client IP.
     "NUM_PROXIES": int(os.environ.get("NUM_PROXIES", "0")),
@@ -270,3 +270,8 @@ if os.environ.get("SENTRY_DSN"):
 ASSISTANT_NAME = os.environ.get("ASSISTANT_NAME", "Ghala")
 ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL", "claude-haiku-5-5")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+
+# Sign-in options. Google needs a Web client id from Google Cloud. SMS codes need Africa's Talking (or DEBUG for the log).
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")
+AT_USERNAME = os.environ.get("AT_USERNAME", "")
+AT_API_KEY = os.environ.get("AT_API_KEY", "")

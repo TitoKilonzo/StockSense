@@ -38,6 +38,7 @@ class Payment(models.Model):
         indexes = [
             models.Index(fields=["order", "-created_at"]),
             models.Index(fields=["status", "created_at"]),
+            models.Index(fields=["created_at"]),
             models.Index(fields=["needs_review"]),
         ]
         constraints = [

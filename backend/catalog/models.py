@@ -37,6 +37,9 @@ class Product(models.Model):
         indexes = [
             models.Index(fields=["category", "is_active"]),
             models.Index(fields=["is_active", "stock_on_hand"]),
+            models.Index(fields=["is_active", "name"]),  # default shop listing: active, ordered by name
+            models.Index(fields=["price"]),
+            models.Index(fields=["created_at"]),
         ]
         constraints = [
             models.CheckConstraint(condition=Q(stock_on_hand__gte=0), name="product_stock_non_negative"),

@@ -40,6 +40,47 @@
   --animate-stamp: stamp 560ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
   --animate-bump: bump 320ms ease-out;
   --animate-spin-slow: spin 0.9s linear infinite;
+  --animate-rise: rise 640ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-swap: swap 240ms ease-out both;
+  --animate-pill: pill 9s ease-in-out infinite both;
+  --animate-level: level 5s ease-in-out infinite alternate both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+  @keyframes swap {
+    from {
+      opacity: 0;
+      transform: translateX(10px);
+    }
+  }
+  @keyframes pill {
+    0% {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+    7%,
+    30% {
+      opacity: 1;
+      transform: none;
+    }
+    38%,
+    100% {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+  }
+  @keyframes level {
+    from {
+      transform: scaleY(0.35);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
 
   @keyframes stamp {
     0% {

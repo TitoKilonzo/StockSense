@@ -20,6 +20,8 @@ interface SessionValue {
   loading: boolean;
   login: (username: string, password: string) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
+  loginWithPhone: (phone: string, code: string) => Promise<User>;
   logout: () => Promise<void>;
 }
 
@@ -60,6 +62,24 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [mutate],
   );
 
+  const loginWithGoogle = useCallback(
+    async (credential: string) => {
+      const user = await authApi<User>("google", { credential });
+      await mutate(user, { revalidate: false });
+      return user;
+    },
+    [mutate],
+  );
+
+  const loginWithPhone = useCallback(
+    async (phone: string, code: string) => {
+      const user = await authApi<User>("phone/verify", { phone, code });
+      await mutate(user, { revalidate: false });
+      return user;
+    },
+    [mutate],
+  );
+
   const logout = useCallback(async () => {
     await authApi("logout");
     // Forget everything fetched for the previous person, then record that nobody is signed in.
@@ -68,8 +88,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [clearEverything, mutate]);
 
   const value = useMemo<SessionValue>(
-    () => ({ user: data ?? null, loading: isLoading, login, register, logout }),
-    [data, isLoading, login, register, logout],
+    () => ({ user: data ?? null, loading: isLoading, login, register, loginWithGoogle, loginWithPhone, logout }),
+    [data, isLoading, login, register, loginWithGoogle, loginWithPhone, logout],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -1,5 +1,5 @@
 import "server-only";
-import type { NextRequest, NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 /** Where the Django API lives. Server-side only: browsers never see this address. */
 export const BACKEND_URL = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
@@ -82,4 +82,39 @@ export async function readJson(response: Response): Promise<unknown> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Shared by every sign-in route: post the credentials to the API, and on success fetch the profile and set the cookies.
+ * `unauthorized` is the route's own wording for a 401; other details from the API pass through.
+ */
+export async function signInThrough(
+  request: NextRequest,
+  backendPath: string,
+  payload: unknown,
+  { unauthorized }: { unauthorized: string },
+): Promise<NextResponse> {
+  const ip = clientIp(request);
+  const json = { "Content-Type": "application/json", Accept: "application/json" };
+  try {
+    const login = await backendFetch(backendPath, { method: "POST", headers: json, body: JSON.stringify(payload), ip });
+    if (!login.ok) {
+      const data = (await readJson(login)) as { detail?: string } | null;
+      if (login.status === 401) return NextResponse.json({ detail: data?.detail ?? unauthorized }, { status: 401 });
+      if (login.status === 429) return NextResponse.json({ detail: data?.detail ?? "Too many attempts. Wait a minute, then try again." }, { status: 429 });
+      if (login.status === 400 || login.status === 503) return NextResponse.json(data ?? { detail: "That didn't work." }, { status: login.status });
+      return NextResponse.json({ detail: "Sign-in is unavailable right now. Please try again." }, { status: 502 });
+    }
+    const tokens = (await readJson(login)) as { access: string; refresh: string };
+    const me = await backendFetch("/api/v1/auth/me/", { headers: { Authorization: `Bearer ${tokens.access}`, Accept: "application/json" }, ip });
+    const response = NextResponse.json(await readJson(me), { headers: { "Cache-Control": "no-store" } });
+    setAuthCookies(response, tokens.access, tokens.refresh);
+    return response;
+  } catch {
+    return NextResponse.json({ detail: "The server can't be reached right now. Please try again." }, { status: 502 });
+  }
+}
+
+export function crossSite() {
+  return NextResponse.json({ detail: "Cross-site request blocked." }, { status: 403 });
 }

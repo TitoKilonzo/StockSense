@@ -26,6 +26,7 @@ export function SiteFooter() {
 
         <nav aria-label="Account" className="flex flex-col">
           <h2 className={COLUMN_TITLE}>Account</h2>
+          <Link href="/account" className={LINK}>My account</Link>
           <Link href="/login" className={LINK}>Sign in</Link>
           <Link href="/register" className={LINK}>Create an account</Link>
           <Link href="/admin" className={LINK}>Shop team dashboard</Link>

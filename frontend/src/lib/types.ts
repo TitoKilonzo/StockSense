@@ -16,6 +16,8 @@ export interface User {
   phone: string;
   role: Role;
   date_joined: string;
+  has_password: boolean;
+  google_linked: boolean;
 }
 
 export interface ManagedUser extends User {

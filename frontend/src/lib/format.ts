@@ -54,7 +54,7 @@ export const MOVEMENT_REASON_LABEL: Record<MovementReason, string> = {
 export const ROLE_LABEL: Record<Role, string> = {
   admin: "Admin",
   manager: "Manager",
-  staff: "Staff",
+  staff: "Cashier",
   customer: "Customer",
 };
 

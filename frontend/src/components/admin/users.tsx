@@ -12,7 +12,8 @@ import { useToast } from "@/components/ui/toast";
 import { ApiError, api, errorText } from "@/lib/api";
 import { dateOnly, fullName, ROLE_LABEL } from "@/lib/format";
 import { useDebounced, useInvalidate, usePage, usePaged } from "@/lib/hooks";
-import type { ManagedUser, Role } from "@/lib/types";
+import { useSession } from "@/lib/session";
+import type { ManagedUser, Page, Role } from "@/lib/types";
 
 const PAGE_SIZE = 20;
 const ROLES = Object.keys(ROLE_LABEL) as Role[];
@@ -111,6 +112,23 @@ export function UsersView() {
   const [page, setPage] = usePage(`${search}|${role}`);
   const { rows, count, error, isLoading, mutate } = usePaged<ManagedUser>("users", { search, role, ordering: "username", page_size: PAGE_SIZE }, page);
 
+  const toast = useToast();
+  const { user: me } = useSession();
+
+  /** The row flips to Blocked or Active immediately; a refusal puts it back and explains why. */
+  async function toggleAccess(u: ManagedUser) {
+    const flip = (cur?: Page<ManagedUser>) => cur && { ...cur, results: cur.results.map((r) => (r.id === u.id ? { ...r, is_active: !u.is_active } : r)) };
+    try {
+      await mutate(async (cur) => {
+        await api(`users/${u.id}`, { method: "PATCH", body: { is_active: !u.is_active } });
+        return flip(cur);
+      }, { optimisticData: (cur) => flip(cur) ?? { count: 0, next: null, previous: null, results: [] }, rollbackOnError: true, revalidate: true });
+      toast.ok(u.is_active ? `${fullName(u)} is blocked.` : `${fullName(u)} can sign in again.`);
+    } catch (e) {
+      toast.error(errorText(e));
+    }
+  }
+
   return (
     <>
       <PageHead title="Users" action={<Button onClick={() => setEditing("new")}>Add a team member</Button>} />
@@ -160,9 +178,16 @@ export function UsersView() {
                 {
                   header: "Actions",
                   cell: (u) => (
-                    <Button size="sm" variant="secondary" onClick={() => setEditing(u)}>
-                      Edit
-                    </Button>
+                    <span className="flex gap-2">
+                      <Button size="sm" variant="secondary" onClick={() => setEditing(u)}>
+                        Edit
+                      </Button>
+                      {u.id !== me?.id && (
+                        <Button size="sm" variant="quiet" onClick={() => toggleAccess(u)}>
+                          {u.is_active ? "Block" : "Unblock"}
+                        </Button>
+                      )}
+                    </span>
                   ),
                 },
               ]}

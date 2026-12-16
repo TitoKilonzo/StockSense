@@ -31,7 +31,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 }
 
 /** Same as `api`, for the few routes the proxy handles itself (sign in, sign out, register). */
-export async function authApi<T>(action: "login" | "logout" | "register", body?: unknown): Promise<T> {
+export async function authApi<T>(action: "login" | "logout" | "register" | "google" | "phone/request" | "phone/verify", body?: unknown): Promise<T> {
   return request<T>(`/api/auth/${action}`, { method: "POST", body });
 }
 

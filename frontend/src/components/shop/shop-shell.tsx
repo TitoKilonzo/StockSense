@@ -10,7 +10,7 @@ import { Logo } from "@/components/brand/logo";
 import { Assistant } from "@/components/assistant/assistant-lazy";
 import { SiteFooter } from "./site-footer";
 import { Container } from "./container";
-import { LogIn, LogOut, ReceiptText, ShoppingCart, Store } from "lucide-react";
+import { LogIn, LogOut, ReceiptText, ShoppingCart, Store, UserRound } from "lucide-react";
 import { buttonClasses } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
@@ -80,6 +80,13 @@ export function ShopShell({ children }: { children: React.ReactNode }) {
             <Suspense fallback={<MainLinks count={0} active={false} />}>
               <MainLinks count={count} active />
             </Suspense>
+            {user && (
+              <Link href="/account" className="mb-1 flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline underline-offset-4">
+                <UserRound className="h-5 w-5" aria-hidden />
+                <span className="hidden sm:inline">Account</span>
+                <span className="sr-only sm:hidden">My account</span>
+              </Link>
+            )}
             {user ? (
               <button type="button" onClick={() => logout()} className="mb-1 flex min-h-11 items-center gap-2 text-sm font-semibold hover:underline underline-offset-4">
                 <LogOut className="h-5 w-5" aria-hidden />

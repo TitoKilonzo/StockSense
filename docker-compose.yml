@@ -49,6 +49,8 @@ services:
       context: ./frontend
       args:
         NEXT_PUBLIC_SHOP_NAME: ${NEXT_PUBLIC_SHOP_NAME:-StockSense}
+        NEXT_PUBLIC_ASSISTANT_NAME: ${NEXT_PUBLIC_ASSISTANT_NAME:-Ghala}
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
     depends_on:
       - backend
     environment:

@@ -41,6 +41,23 @@ export function OrderDetail({ id, promptFailed }: { id: string; promptFailed: bo
     }
   }
 
+  /** Shows the order as cancelled straight away and restores it if the server says no. */
+  async function cancel() {
+    setBusy("cancel");
+    try {
+      await order.mutate(() => api<Order>(`orders/${o.id}/cancel`, { method: "POST" }), {
+        optimisticData: { ...o, status: "cancelled" },
+        rollbackOnError: true,
+        revalidate: false,
+      });
+      toast.ok("Order cancelled.");
+    } catch (e) {
+      toast.error(errorText(e));
+    } finally {
+      setBusy("");
+    }
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <Receipt order={o} />
@@ -70,7 +87,7 @@ export function OrderDetail({ id, promptFailed }: { id: string; promptFailed: bo
                 Check payment status
               </Button>
             )}
-            <Button variant="quiet" busy={busy === "cancel"} onClick={() => run("cancel", () => api(`orders/${o.id}/cancel`, { method: "POST" }), "Order cancelled.")}>
+            <Button variant="quiet" busy={busy === "cancel"} onClick={() => cancel()}>
               Cancel order
             </Button>
           </div>

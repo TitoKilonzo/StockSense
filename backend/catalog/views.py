@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from accounts.permissions import IsTeamMember, ManagerWriteOrReadOnly
 from audit.services import record
 
+from .cache import CachedListMixin
 from .filters import ProductFilter, PublicProductFilter, StockMovementFilter
 from .models import Category, Product, StockMovement
 from .serializers import (
@@ -21,7 +22,8 @@ from .serializers import (
 from .services import apply_stock_change
 
 
-class CategoryViewSet(viewsets.ModelViewSet):
+class CategoryViewSet(CachedListMixin, viewsets.ModelViewSet):
+    cache_scope = "admin"
     serializer_class = CategorySerializer
     permission_classes = [ManagerWriteOrReadOnly]
     search_fields = ["name"]
@@ -167,7 +169,8 @@ class PublicProductViewSet(PublicCatalogMixin, viewsets.ReadOnlyModelViewSet):
     ordering_fields = ["name", "price"]
 
 
-class PublicCategoryViewSet(PublicCatalogMixin, viewsets.ReadOnlyModelViewSet):
+class PublicCategoryViewSet(CachedListMixin, PublicCatalogMixin, viewsets.ReadOnlyModelViewSet):
+    cache_scope = "shop"
     serializer_class = CategorySerializer
     search_fields = ["name"]
     ordering_fields = ["name"]

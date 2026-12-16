@@ -8,8 +8,11 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from audit.services import record
 
+from . import login as flows, sms, social
+
 from .models import User
 from .permissions import IsAdminRole
+from .validators import normalize_msisdn
 from .serializers import (
     AdminUserSerializer,
     ChangePasswordSerializer,
@@ -20,8 +23,90 @@ from .serializers import (
 
 
 class LoginView(TokenObtainPairView):
+    serializer_class = flows.EmailOrUsernameTokenSerializer
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "auth"
+
+
+class TokensSerializer(serializers.Serializer):
+    access = serializers.CharField()
+    refresh = serializers.CharField()
+
+
+class GoogleLoginView(APIView):
+    """Exchange a Google ID token for StockSense tokens."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "auth"
+
+    @extend_schema(request=flows.GoogleSerializer, responses=TokensSerializer)
+    def post(self, request):
+        ser = flows.GoogleSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            claims = social.verify_google_credential(ser.validated_data["credential"])
+        except social.GoogleNotConfigured:
+            return Response({"detail": "Google sign-in isn't set up on this server."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        except social.GoogleTokenInvalid:
+            return Response({"detail": "Google couldn't confirm that sign-in. Try again."}, status=status.HTTP_401_UNAUTHORIZED)
+        if not claims.get("email_verified") or not claims.get("email"):
+            return Response({"detail": "Your Google email isn't verified."}, status=status.HTTP_401_UNAUTHORIZED)
+        user, created = flows.user_for_google(claims)
+        if not user.is_active:
+            return Response({"detail": "This account is turned off."}, status=status.HTTP_401_UNAUTHORIZED)
+        record(user, "user.register" if created else "user.login_google", "user", user.pk, request=request)
+        return Response(flows.tokens_for(user))
+
+
+class PhoneRequestView(APIView):
+    """Send a 6-digit sign-in code by SMS."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp"
+
+    @extend_schema(request=flows.PhoneRequestSerializer, responses={202: None})
+    def post(self, request):
+        ser = flows.PhoneRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            phone = normalize_msisdn(ser.validated_data["phone"])
+        except serializers.ValidationError as exc:
+            raise serializers.ValidationError({"phone": exc.detail})
+        code, wait = flows.issue_otp(phone)
+        if code is None:
+            return Response({"detail": f"A code was just sent. You can ask for another in {wait} seconds."}, status=status.HTTP_429_TOO_MANY_REQUESTS)
+        try:
+            sms.send_sms(phone, f"Your StockSense code is {code}. It expires in 5 minutes.")
+        except sms.SmsUnavailable:
+            return Response({"detail": "Phone sign-in isn't available right now. Use email or Google."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        return Response({"detail": "Code sent."}, status=status.HTTP_202_ACCEPTED)
+
+
+class PhoneVerifyView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp"
+
+    @extend_schema(request=flows.PhoneVerifySerializer, responses=TokensSerializer)
+    def post(self, request):
+        ser = flows.PhoneVerifySerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        try:
+            phone = normalize_msisdn(ser.validated_data["phone"])
+        except serializers.ValidationError as exc:
+            raise serializers.ValidationError({"phone": exc.detail})
+        if not flows.check_otp(phone, ser.validated_data["code"]):
+            return Response({"detail": "That code is wrong or has expired. Ask for a new one."}, status=status.HTTP_401_UNAUTHORIZED)
+        user, created = flows.user_for_phone(phone)
+        if not user.is_active:
+            return Response({"detail": "This account is turned off."}, status=status.HTTP_401_UNAUTHORIZED)
+        record(user, "user.register" if created else "user.login_phone", "user", user.pk, request=request)
+        return Response(flows.tokens_for(user))
 
 
 class RefreshView(TokenRefreshView):

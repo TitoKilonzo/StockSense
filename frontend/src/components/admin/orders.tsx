@@ -95,11 +95,16 @@ export function OrderAdminDetail({ id }: { id: string }) {
   if (order.error || !order.data) return <ErrorNote message={errorText(order.error)} onRetry={() => order.mutate()} />;
   const o = order.data;
 
-  async function run(name: string, path: string, body: unknown, done: string) {
+  async function run(name: string, path: string, body: unknown, done: string, next: Order["status"]) {
     setBusy(name);
     try {
-      await api(path, { method: "POST", body });
-      await Promise.all([order.mutate(), invalidate("orders", "products", "dashboard", "stock-movements")]);
+      // The badge and buttons change at once; if the server refuses, SWR puts the old order back.
+      await order.mutate(() => api<Order>(path, { method: "POST", body }), {
+        optimisticData: { ...o, status: next },
+        rollbackOnError: true,
+        revalidate: false,
+      });
+      await invalidate("orders", "products", "dashboard", "stock-movements");
       toast.ok(done);
     } catch (e) {
       toast.error(errorText(e));
@@ -125,16 +130,16 @@ export function OrderAdminDetail({ id }: { id: string }) {
             ) : (
               <div className="flex flex-wrap gap-3">
                 {o.status === "pending" && (
-                  <Button variant="dark" busy={busy === "paid"} onClick={() => run("paid", `orders/${o.id}/set-status`, { status: "paid" }, "Marked as paid.")}>
+                  <Button variant="dark" busy={busy === "paid"} onClick={() => run("paid", `orders/${o.id}/set-status`, { status: "paid" }, "Marked as paid.", "paid")}>
                     Mark as paid
                   </Button>
                 )}
                 {o.status === "paid" && (
-                  <Button busy={busy === "fulfilled"} onClick={() => run("fulfilled", `orders/${o.id}/set-status`, { status: "fulfilled" }, "Marked as handed over.")}>
+                  <Button busy={busy === "fulfilled"} onClick={() => run("fulfilled", `orders/${o.id}/set-status`, { status: "fulfilled" }, "Marked as handed over.", "fulfilled")}>
                     Mark as handed over
                   </Button>
                 )}
-                <Button variant="secondary" busy={busy === "cancel"} onClick={() => { if (window.confirm("Cancel this order? The items go back into stock.")) run("cancel", `orders/${o.id}/cancel`, undefined, "Order cancelled and stock returned."); }}>
+                <Button variant="secondary" busy={busy === "cancel"} onClick={() => { if (window.confirm("Cancel this order? The items go back into stock.")) run("cancel", `orders/${o.id}/cancel`, undefined, "Order cancelled and stock returned.", "cancelled"); }}>
                   Cancel order
                 </Button>
               </div>

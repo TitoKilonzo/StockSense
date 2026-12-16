@@ -1,6 +1,6 @@
 # StockSense
 
-AI-powered inventory and demand forecasting for Kenyan retail SMEs.
+AI-powered inventory and demand forecasting for Kenyan retail SMEs. Phase 3 project, First Advantage Academy.
 
 **Status: full-stack foundation.** Working end to end: Django REST API, a customer shop that installs as a PWA, M-Pesa STK Push payments, and a shop-team dashboard (products, stock ledger, orders, payments, users, audit log). Still to build: the demand-forecasting model, the AI assistant, Celery queues, load testing and deployment.
 
@@ -23,17 +23,17 @@ docker compose up -d db               # PostgreSQL on localhost:5432
 cd backend
 cp .env.example .env
 echo "DATABASE_URL=postgresql://stocksense:${POSTGRES_PASSWORD}@localhost:5432/stocksense" >> .env
-py -m venv .venv && source .venv/bin/activate
-py -m pip install -r requirements.txt
-py manage.py migrate
-py manage.py seed_demo            # demo users, 22 products, one year of synthetic sales; prints a random demo password once
-py manage.py runserver
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+python manage.py migrate
+python manage.py seed_demo            # demo users, 22 products, one year of synthetic sales; local demo accounts
+python manage.py runserver
 ```
 
 `manage.py` and gunicorn read `backend/.env` automatically, and real environment variables always win over it. `.env` is git-ignored. No Docker? Skip the first two lines and the `DATABASE_URL` line, and the API falls back to SQLite. Set `NUM_PROXIES=1` in `.env` once the web app is in front, so rate limits count each customer separately.
 
 - API docs (Swagger UI): http://127.0.0.1:8000/api/docs/
-- Demo logins `owner` (admin), `manager`, `cashier` (staff), `customer`. The seed command prints a random password for all four when you run it locally (copy it then); pass `--password` or set `DEMO_PASSWORD` to choose your own. Demo accounts are for local development only.
+- Demo logins (sign in with the email or the username): `admin@stocksense.com` (Tito Kilonzo, admin), `manager@stocksense.com` (Wanjiru Kamau), `cashier@stocksense.com` (Brian Otieno, the staff role) and `customer@stocksense.com` (Amina Hassan). On a local run (`DJANGO_DEBUG=1`) the shared password is `StockSense@123!`. Anywhere else the command refuses to run unless you pass `--password` or set `DEMO_PASSWORD`, so that default never works on a deployed shop. Because it is a fixed string in the source, a secret scanner may flag it: it is a local demo value, not a secret.
 
 **2. Web app** (Node 22)
 
@@ -44,7 +44,7 @@ npm install
 npm run dev                           # http://localhost:3000
 ```
 
-- Shop: http://localhost:3000. Team dashboard: http://localhost:3000/admin (sign in as `owner`).
+- Shop: http://localhost:3000. Team dashboard: http://localhost:3000/admin (sign in as `admin@stocksense.com`).
 - For the installable PWA and service worker, use a production build: `npm run build && npm start` (the service worker is off in development so stale code never lingers).
 
 **3. Try a payment without Safaricom**
@@ -89,7 +89,7 @@ How the callback is protected: the secret is part of the URL and compared in con
 ## Tests and checks
 
 ```bash
-cd backend && python manage.py test            # 128 tests (frontend: 18)
+cd backend && python manage.py test            # 150 tests (frontend: 18)
 cd backend && coverage run manage.py test && coverage report
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
@@ -130,6 +130,22 @@ The dashboard hides what a role can't use, but the API is what enforces it.
 | Users and reporting | `users/`, `audit-logs/`, `dashboard/`, `health/` |
 
 All documented in the OpenAPI schema at `/api/schema/`.
+
+## Sign-in options and the account portal
+
+Everyone has a portal at `/account`: details, recent orders, sign-in methods, password change, and (for the team) shortcuts into the dashboard. Customers who register, sign in with Google or verify a phone number land there too.
+
+- **Email or username and password.** Both work in the one field.
+- **Google.** Create a Web client id in Google Cloud, then set `GOOGLE_CLIENT_ID` (backend) and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (frontend, build time). The API verifies Google's ID token and links to an existing account only when Google confirms the same email. Without the id, the button explains that Google sign-in is off.
+- **Phone number.** A 6-digit code by SMS, valid for 5 minutes, five tries, one request a minute per number, stored only as a salted hash. A new number becomes a customer account. Set `AT_USERNAME` and `AT_API_KEY` for Africa's Talking (`AT_USERNAME=sandbox` to test). With `DJANGO_DEBUG=1` and no provider the code is written to the API's log so you can try it locally; outside debug it returns 503 until SMS is configured.
+- The Google and live SMS paths cannot be exercised without your keys, so the tests use stand-ins for both. Try each once with real credentials before launch.
+
+## Speed
+
+- **N+1 queries:** every list endpoint is covered by a test that grows the data and asserts the query count does not change.
+- **Indexes:** on the columns lists search or sort by (product name, price and created date, payment and audit dates, user phone and join date), plus PostgreSQL trigram indexes for product name and SKU search where the host allows the `pg_trgm` extension.
+- **Caching:** category lists, which rarely change, are cached for 5 minutes and cleared when a category or a product's category or active state changes (stock movements don't clear it). The public catalogue also sends `Cache-Control` for browsers and the service worker.
+- **Optimistic UI:** cancelling or advancing an order, blocking a user and saving your profile update the screen before the server answers, and roll back with an explanation if it refuses.
 
 ## Pagination and lazy loading
 

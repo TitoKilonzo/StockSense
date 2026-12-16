@@ -8,7 +8,6 @@ exists so the forecasting model can be built and tested before real shop data is
 import math
 import os
 import random
-import secrets
 from datetime import datetime, time, timedelta
 from decimal import Decimal
 
@@ -49,11 +48,15 @@ CATALOGUE = [
 ]
 
 DEMO_USERS = [
-    ("owner", "admin", "Demo", "Owner"),
-    ("manager", "manager", "Demo", "Manager"),
-    ("cashier", "staff", "Demo", "Cashier"),
-    ("customer", "customer", "Demo", "Customer"),
+    ("admin", "admin", "Tito", "Kilonzo"),
+    ("manager", "manager", "Wanjiru", "Kamau"),
+    ("cashier", "staff", "Brian", "Otieno"),
+    ("customer", "customer", "Amina", "Hassan"),
 ]
+
+# Shared sign-in for the four demo accounts on a local machine. Used only when DJANGO_DEBUG=1; any other
+# environment must pass --password or DEMO_PASSWORD, so this value never works on a deployed shop.
+LOCAL_DEMO_PASSWORD = "StockSense@123!"
 
 WEEKEND_CATEGORIES = {"Beverages", "Dairy & Bakery"}
 MONTH_END_CATEGORIES = {"Staples", "Household", "Personal Care"}
@@ -107,8 +110,8 @@ class Command(BaseCommand):
         generated = not password
         if generated:
             if not settings.DEBUG:
-                raise CommandError("Pass --password or set DEMO_PASSWORD (a random one is only generated when DJANGO_DEBUG=1).")
-            password = secrets.token_urlsafe(12)
+                raise CommandError("Pass --password or set DEMO_PASSWORD (the local default only works when DJANGO_DEBUG=1).")
+            password = LOCAL_DEMO_PASSWORD
         if options["days"] < 14:
             raise CommandError("--days must be at least 14.")
         if Product.objects.exists() and not options["reset"]:
@@ -130,20 +133,22 @@ class Command(BaseCommand):
                 f"Seeded {len(products)} products, {Order.objects.count()} orders and "
                 f"{StockMovement.objects.count()} stock movements."
             ))
-            self.stdout.write("Demo logins: owner, manager, cashier, customer.")
+            self.stdout.write("Demo logins: admin@stocksense.com, manager@stocksense.com, cashier@stocksense.com, customer@stocksense.com")
             if generated:
-                # Shown once, never stored in the repository. Re-run with --reset --password to choose your own.
-                self.stdout.write(self.style.WARNING(f"Password for all four: {password}"))
+                self.stdout.write(self.style.WARNING(f"Password for all four (local only): {password}"))
             else:
                 self.stdout.write("Password: the one you supplied.")
 
     def _create_users(self, password):
         hashed = make_password(password)
         users = {}
+        # Older demo databases called the admin "owner".
+        if not User.objects.filter(username="admin").exists():
+            User.objects.filter(username="owner").update(username="admin")
         for username, role, first, last in DEMO_USERS:
             user, _ = User.objects.update_or_create(
                 username=username,
-                defaults={"email": f"{username}@stocksense.test", "role": role, "first_name": first,
+                defaults={"email": f"{username}@stocksense.com", "role": role, "first_name": first,
                           "last_name": last, "password": hashed, "is_active": True},
             )
             users[username] = user
