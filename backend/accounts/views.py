@@ -1,3 +1,7 @@
+import logging
+
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics, serializers, status, viewsets
 from rest_framework.permissions import AllowAny
@@ -8,7 +12,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from audit.services import record
 
-from . import login as flows, sms, social
+from . import login as flows, mail, sms, social
 
 from .models import User
 from .permissions import IsAdminRole
@@ -20,6 +24,9 @@ from .serializers import (
     RegisterSerializer,
     UserSerializer,
 )
+
+
+log = logging.getLogger(__name__)
 
 
 class LoginView(TokenObtainPairView):
@@ -107,6 +114,74 @@ class PhoneVerifyView(APIView):
             return Response({"detail": "This account is turned off."}, status=status.HTTP_401_UNAUTHORIZED)
         record(user, "user.register" if created else "user.login_phone", "user", user.pk, request=request)
         return Response(flows.tokens_for(user))
+
+
+class PasswordResetRequestView(APIView):
+    """Email a 6-digit code. The answer is the same whether or not the email has an account."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp"
+
+    @extend_schema(request=flows.ResetRequestSerializer, responses={202: None})
+    def post(self, request):
+        ser = flows.ResetRequestSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        email = ser.validated_data["email"].strip().lower()
+        if not mail.configured():
+            return Response({"detail": "Password reset by email isn't available right now."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        user = flows.reset_user(email)
+        if user:
+            code, _wait = flows.issue_code(flows.PasswordResetCode, "email", email)
+            if code:
+                try:
+                    mail.send_reset_code(email, code)
+                except Exception:
+                    log.exception("reset email failed")
+                    return Response({"detail": "Couldn't send the email. Please try again."}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        return Response({"detail": "If that email has an account, a code is on its way."}, status=status.HTTP_202_ACCEPTED)
+
+
+class PasswordResetVerifyView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp"
+
+    @extend_schema(request=flows.ResetVerifySerializer, responses=flows.ResetTokenSerializer)
+    def post(self, request):
+        ser = flows.ResetVerifySerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        email = ser.validated_data["email"].strip().lower()
+        user = flows.reset_user(email)
+        ok = flows.check_code(flows.PasswordResetCode, "email", email, ser.validated_data["code"], ttl=flows.RESET_CODE_TTL)
+        if not (user and ok):
+            return Response({"detail": "That code is wrong or has expired. Ask for a new one."}, status=status.HTTP_401_UNAUTHORIZED)
+        return Response({"reset_token": flows.make_reset_token(user)})
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "otp"
+
+    @extend_schema(request=flows.ResetConfirmSerializer, responses={200: None})
+    def post(self, request):
+        ser = flows.ResetConfirmSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        user = flows.user_from_reset_token(ser.validated_data["reset_token"])
+        if not user:
+            return Response({"detail": "This reset link has expired. Start again from Forgot password."}, status=status.HTTP_401_UNAUTHORIZED)
+        try:
+            validate_password(ser.validated_data["new_password"], user=user)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"new_password": list(exc.messages)})
+        user.set_password(ser.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        record(user, "user.password_reset", "user", user.pk, request=request)
+        return Response({"detail": "Password changed."})
 
 
 class RefreshView(TokenRefreshView):

@@ -6,7 +6,7 @@ import { ApiError, api, authApi } from "./api";
 import type { Role, User } from "./types";
 
 export interface RegisterInput {
-  username: string;
+  username?: string;
   email: string;
   password: string;
   first_name: string;
@@ -18,7 +18,7 @@ interface SessionValue {
   user: User | null;
   /** True until the first answer about who is signed in has arrived. */
   loading: boolean;
-  login: (username: string, password: string) => Promise<User>;
+  login: (username: string, password: string, remember?: boolean) => Promise<User>;
   register: (input: RegisterInput) => Promise<User>;
   loginWithGoogle: (credential: string) => Promise<User>;
   loginWithPhone: (phone: string, code: string) => Promise<User>;
@@ -45,8 +45,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   });
 
   const login = useCallback(
-    async (username: string, password: string) => {
-      const user = await authApi<User>("login", { username, password });
+    async (username: string, password: string, remember = true) => {
+      const user = await authApi<User>("login", { username, password, remember });
       await mutate(user, { revalidate: false });
       return user;
     },

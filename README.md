@@ -1,6 +1,6 @@
 # StockSense
 
-AI-powered inventory and demand forecasting for Kenyan retail SMEs. Phase 3 project, First Advantage Academy.
+AI-powered inventory and demand forecasting for Kenyan retail SMEs.
 
 **Status: full-stack foundation.** Working end to end: Django REST API, a customer shop that installs as a PWA, M-Pesa STK Push payments, and a shop-team dashboard (products, stock ledger, orders, payments, users, audit log). Still to build: the demand-forecasting model, the AI assistant, Celery queues, load testing and deployment.
 
@@ -23,11 +23,12 @@ docker compose up -d db               # PostgreSQL on localhost:5432
 cd backend
 cp .env.example .env
 echo "DATABASE_URL=postgresql://stocksense:${POSTGRES_PASSWORD}@localhost:5432/stocksense" >> .env
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-dev.txt
-python manage.py migrate
-python manage.py seed_demo            # demo users, 22 products, one year of synthetic sales; local demo accounts
-python manage.py runserver
+py -m venv .venv
+.venv\Scripts\Activate.ps1 # Windows PowerShell
+py -m pip install -r requirements.txt                                          
+py manage.py migrate    
+py manage.py seed_demo      # demo users, 22 products, one year of synthetic sales; local demo accounts
+py manage.py runserver
 ```
 
 `manage.py` and gunicorn read `backend/.env` automatically, and real environment variables always win over it. `.env` is git-ignored. No Docker? Skip the first two lines and the `DATABASE_URL` line, and the API falls back to SQLite. Set `NUM_PROXIES=1` in `.env` once the web app is in front, so rate limits count each customer separately.
@@ -89,7 +90,7 @@ How the callback is protected: the secret is part of the URL and compared in con
 ## Tests and checks
 
 ```bash
-cd backend && python manage.py test            # 150 tests (frontend: 18)
+cd backend && python manage.py test            # 159 tests (frontend: 18)
 cd backend && coverage run manage.py test && coverage report
 cd frontend && npm run lint && npm run typecheck && npm test && npm run build
 ```
@@ -135,7 +136,9 @@ All documented in the OpenAPI schema at `/api/schema/`.
 
 Everyone has a portal at `/account`: details, recent orders, sign-in methods, password change, and (for the team) shortcuts into the dashboard. Customers who register, sign in with Google or verify a phone number land there too.
 
-- **Email or username and password.** Both work in the one field.
+- **The sign-in screen.** `/login` and `/register` are one full-screen glass card (cocoa glass, turquoise accents) that swaps between sign in, register, forgot password, email code, new password, a success state, and phone sign-in, with a Back home button. Register needs a full name, email and password; the username is derived from the email.
+- **Email or username and password.** Both work in the one field. "Remember me" keeps you signed in for the refresh-token lifetime; unticked, the refresh cookie ends with the browser session.
+- **Password reset by email.** A 6-digit code valid for 10 minutes (hashed, five tries, one request a minute) is mailed, then swapped for a single-use reset token. Set `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` and `DEFAULT_FROM_EMAIL`; with `DJANGO_DEBUG=1` the email is printed in the API console. The request always answers the same way, so it can't be used to find out which emails have accounts. Existing sign-ins stay valid until their tokens expire.
 - **Google.** Create a Web client id in Google Cloud, then set `GOOGLE_CLIENT_ID` (backend) and `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (frontend, build time). The API verifies Google's ID token and links to an existing account only when Google confirms the same email. Without the id, the button explains that Google sign-in is off.
 - **Phone number.** A 6-digit code by SMS, valid for 5 minutes, five tries, one request a minute per number, stored only as a salted hash. A new number becomes a customer account. Set `AT_USERNAME` and `AT_API_KEY` for Africa's Talking (`AT_USERNAME=sandbox` to test). With `DJANGO_DEBUG=1` and no provider the code is written to the API's log so you can try it locally; outside debug it returns 503 until SMS is configured.
 - The Google and live SMS paths cannot be exercised without your keys, so the tests use stand-ins for both. Try each once with real credentials before launch.
@@ -149,7 +152,7 @@ Everyone has a portal at `/account`: details, recent orders, sign-in methods, pa
 
 ## Pagination and lazy loading
 
-Every list endpoint is paginated (20 a page, up to 100 on request) and every table or grid in the UI uses the numbered pager, which jumps back to the top of the list when the page changes. Loading is deferred wherever the first paint doesn't need it: the Ghala widget and the product dialogs are separate chunks fetched after the page is interactive or when a dialog first opens, product cards use `content-visibility: auto` so off-screen cards aren't laid out, and the sign-in side image is a lazy `<img>` that phones never download. The home hero stays eager because it is the first thing on screen.
+Every list endpoint is paginated (20 a page, up to 100 on request) and every table or grid in the UI uses the numbered pager, which jumps back to the top of the list when the page changes. Loading is deferred wherever the first paint doesn't need it: the Ghala widget and the product dialogs are separate chunks fetched after the page is interactive or when a dialog first opens, product cards use `content-visibility: auto` so off-screen cards aren't laid out, . The home hero stays eager because it is the first thing on screen.
 
 ## Analytics dashboard
 
@@ -172,7 +175,7 @@ A chat button in the shop and the admin area. Ghala (Swahili for granary) answer
 
 A Kenyan duka counter. Palette split 60/30/10: Deep Cocoa `#2A1912` (canvas), Warm Sand `#F0E2C8` (price tags, receipts, dashboard sheets) and Bright Turquoise `#25DCCD` (primary actions, active navigation, focus rings and the PAID stamp). Products are price tags, orders are till receipts. Headings use Bricolage Grotesque and body text Instrument Sans, both self-hosted. All text and control colour pairs pass WCAG AA.
 
-**Brand, icons and images.** The StockSense mark (a price tag whose bars climb) lives in `frontend/src/components/brand/logo.tsx`, with the favicon in `src/app/icon.svg` and the install icons in `public/icons/`. Interface icons come from Lucide. The hero and sign-in pictures are an original shelf illustration (`public/images/hero.webp`, 16 KB). To use a real photograph, save a compressed WebP or JPEG over that file, or point the `backgroundImage` in `src/app/(shop)/page.tsx` and `components/shop/auth-shell.tsx` at your own. Products have no photos yet (no uploads), so each price tag shows its category icon.
+**Brand, icons and images.** The StockSense mark (a price tag whose bars climb) lives in `frontend/src/components/brand/logo.tsx`, with the favicon in `src/app/icon.svg` and the install icons in `public/icons/`. Interface icons come from Lucide. The hero and sign-in pictures are an original shelf illustration (`public/images/hero.webp`, 16 KB). To use a real photograph, save a compressed WebP or JPEG over that file, or point the `backgroundImage` in `src/app/(shop)/page.tsx` at your own. Products have no photos yet (no uploads), so each price tag shows its category icon.
 
 ## Performance and safety checklist
 

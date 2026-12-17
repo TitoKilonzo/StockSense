@@ -8,7 +8,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ detail: "Cross-site request blocked." }, { status: 403 });
   }
   const input = (await request.json().catch(() => null)) as Record<string, unknown> | null;
-  if (!input || typeof input.username !== "string" || typeof input.password !== "string") {
+  if (!input || typeof input.email !== "string" || typeof input.password !== "string") {
     return NextResponse.json({ detail: "Fill in the form to create your account." }, { status: 400 });
   }
   // Only known fields go through: the role can never be set from the browser.
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
     const login = await backendFetch("/api/v1/auth/token/", {
       method: "POST",
       headers: json,
-      body: JSON.stringify({ username: payload.username, password: payload.password }),
+      body: JSON.stringify({ username: payload.username || payload.email, password: payload.password }),
       ip,
     });
     if (!login.ok) {

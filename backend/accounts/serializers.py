@@ -40,6 +40,7 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["username", "email", "password", "first_name", "last_name", "phone"]
+        extra_kwargs = {"username": {"required": False}}  # derived from the email when left out
 
     def validate_email(self, value):
         value = value.strip().lower()
@@ -56,6 +57,10 @@ class RegisterSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
+        if not validated_data.get("username"):
+            from .login import _unique_username
+
+            validated_data["username"] = _unique_username(validated_data["email"].split("@")[0])
         return User.objects.create_user(role=User.Role.CUSTOMER, **validated_data)
 
 

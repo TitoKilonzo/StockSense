@@ -121,3 +121,86 @@ class GoogleLoginTests(BaseAPITestCase):
         user = User.objects.get(google_sub="g-123")
         data = self.act_as(user).get(f"{API}/auth/me/").data
         self.assertEqual((data["has_password"], data["google_linked"]), (False, True))
+
+
+class RegisterTests(BaseAPITestCase):
+    def test_username_is_optional_and_derived_from_the_email(self):
+        body = {"email": "Jane.Doe@example.com", "password": "Zz9-" + PASSWORD, "first_name": "Jane", "last_name": "Doe"}
+        res = self.client.post(f"{API}/auth/register/", body, format="json")
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertEqual(User.objects.get(email="jane.doe@example.com").username, "jane.doe")
+        again = self.client.post(f"{API}/auth/register/", {**body, "email": "jane.doe@other.com"}, format="json")
+        self.assertEqual(again.status_code, 201)
+        self.assertEqual(User.objects.get(email="jane.doe@other.com").username, "jane.doe2")
+
+
+@override_settings(DEBUG=True)
+class PasswordResetTests(BaseAPITestCase):
+    NEW = "Nn7-" + PASSWORD[::-1]
+
+    def request_code(self, email):
+        from django.core import mail as outbox
+
+        with mock.patch("accounts.login.secrets.randbelow", return_value=424242):
+            res = self.client.post(f"{API}/auth/password-reset/request/", {"email": email}, format="json")
+        return res, outbox
+
+    def verify(self, email, code="424242"):
+        return self.client.post(f"{API}/auth/password-reset/verify/", {"email": email, "code": code}, format="json")
+
+    def confirm(self, token, pw=None):
+        return self.client.post(f"{API}/auth/password-reset/confirm/", {"reset_token": token, "new_password": pw or self.NEW}, format="json")
+
+    def test_full_flow_changes_the_password_and_the_old_one_stops_working(self):
+        res, outbox = self.request_code(self.customer.email)
+        self.assertEqual(res.status_code, 202)
+        self.assertEqual(len(outbox.outbox), 1)
+        self.assertIn("424242", outbox.outbox[0].body)
+        token = self.verify(self.customer.email).data["reset_token"]
+        self.assertEqual(self.confirm(token).status_code, 200)
+        login = lambda pw: self.client.post(f"{API}/auth/token/", {"username": self.customer.email, "password": pw}, format="json").status_code
+        self.assertEqual(login(self.NEW), 200)
+        self.assertEqual(login(PASSWORD), 401)
+
+    def test_unknown_email_gets_the_same_answer_and_no_email(self):
+        res, outbox = self.request_code("nobody@example.com")
+        self.assertEqual(res.status_code, 202)
+        self.assertEqual(len(outbox.outbox), 0)
+
+    def test_wrong_code_and_locking(self):
+        self.request_code(self.customer.email)
+        for _ in range(5):
+            self.assertEqual(self.verify(self.customer.email, "000000").status_code, 401)
+        self.assertEqual(self.verify(self.customer.email).status_code, 401)  # even the right code is now locked
+
+    def test_token_works_once_and_weak_password_is_refused(self):
+        self.request_code(self.customer.email)
+        token = self.verify(self.customer.email).data["reset_token"]
+        self.assertEqual(self.confirm(token, "short").status_code, 400)
+        self.assertEqual(self.confirm(token).status_code, 200)
+        self.assertEqual(self.confirm(token, self.NEW + "x").status_code, 401)
+
+    def test_garbage_token_and_deactivated_user(self):
+        self.assertEqual(self.confirm("not-a-token").status_code, 401)
+        self.request_code(self.customer.email)
+        token = self.verify(self.customer.email).data["reset_token"]
+        User.objects.filter(pk=self.customer.pk).update(is_active=False)
+        self.assertEqual(self.confirm(token).status_code, 401)
+
+    def test_phone_only_placeholder_email_never_gets_mail(self):
+        user, _ = flows.user_for_phone("254712345678")
+        res, outbox = self.request_code(user.email)
+        self.assertEqual(len(outbox.outbox), 0)
+
+    def test_google_user_can_set_a_password_by_reset(self):
+        user, _ = flows.user_for_google({"sub": "g-9", "email": "g@example.com"})
+        self.request_code("g@example.com")
+        token = self.verify("g@example.com").data["reset_token"]
+        self.assertEqual(self.confirm(token).status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.has_usable_password())
+
+    @override_settings(DEBUG=False, EMAIL_HOST="")
+    def test_no_mail_server_in_production_returns_503(self):
+        res = self.client.post(f"{API}/auth/password-reset/request/", {"email": self.customer.email}, format="json")
+        self.assertEqual(res.status_code, 503)

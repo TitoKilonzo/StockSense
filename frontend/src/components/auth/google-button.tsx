@@ -35,7 +35,7 @@ function loadScript(): Promise<void> {
  * With NEXT_PUBLIC_GOOGLE_CLIENT_ID set this shows Google's own button. Without it, a plain button explains
  * that Google sign-in isn't switched on yet, so nobody is left clicking something that silently does nothing.
  */
-export function GoogleButton({ onCredential, onError }: { onCredential: (credential: string) => void; onError: (message: string) => void }) {
+export function GoogleButton({ onCredential, onError, onNotice }: { onCredential: (credential: string) => void; onError: (message: string) => void; onNotice?: (message: string) => void }) {
   const holder = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onCredential, onError });
   const [hint, setHint] = useState(false);
@@ -54,11 +54,11 @@ export function GoogleButton({ onCredential, onError }: { onCredential: (credent
         window.google.accounts.id.initialize({ client_id: CLIENT_ID, callback: (r) => callbacks.current.onCredential(r.credential) });
         window.google.accounts.id.renderButton(el, {
           type: "standard",
-          theme: "outline",
+          theme: "filled_black",
           size: "large",
           text: "continue_with",
-          shape: "pill",
-          width: Math.min(400, Math.max(200, Math.round(el.getBoundingClientRect().width))),
+          shape: "rectangular",
+          width: Math.min(400, Math.max(120, Math.round(el.getBoundingClientRect().width))),
         });
       })
       .catch((e: Error) => callbacks.current.onError(e.message));
@@ -67,24 +67,22 @@ export function GoogleButton({ onCredential, onError }: { onCredential: (credent
     };
   }, []);
 
-  if (CLIENT_ID) return <div ref={holder} className="flex min-h-11 w-full justify-center" />;
+  if (CLIENT_ID) return <div ref={holder} className="flex min-h-11 w-full justify-center overflow-hidden rounded-lg" />;
 
   return (
-    <div>
+    <div className="contents">
       <button
         type="button"
-        onClick={() => setHint((h) => !h)}
+        onClick={() => {
+          setHint((h) => !h);
+          onNotice?.("Google sign-in is off until the shop adds a Google client ID. Use your email or phone number for now.");
+        }}
         aria-expanded={hint}
-        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-sand-50 px-4 font-semibold text-cocoa-900 hover:bg-sand-100"
+        className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-sand-50/20 bg-sand-50/5 px-3 text-sm font-semibold text-sand-50 hover:bg-sand-50/10"
       >
         <LogIn aria-hidden className="h-4 w-4" />
-        Continue with Google
+        Google
       </button>
-      {hint && (
-        <p role="status" className="mt-2 text-sm text-latte">
-          Google sign-in is off until the shop adds a Google client ID. Use your email or phone number for now.
-        </p>
-      )}
     </div>
   );
 }

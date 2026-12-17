@@ -44,3 +44,17 @@ class PhoneOTP(models.Model):
     class Meta:
         ordering = ["-created_at"]
         indexes = [models.Index(fields=["phone", "-created_at"])]
+
+
+class PasswordResetCode(models.Model):
+    """A one-time code emailed for a password reset. Only a salted hash of the code is stored."""
+
+    email = models.CharField(max_length=254, db_index=True)
+    code_hash = models.CharField(max_length=64)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["email", "-created_at"])]

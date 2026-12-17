@@ -47,10 +47,11 @@ export function backendFetch(path: string, init: RequestInit & { ip: string }): 
   });
 }
 
-export function setAuthCookies(response: NextResponse, access?: string, refresh?: string): void {
+/** `persistent: false` ("remember me" unticked) makes the refresh cookie a session cookie that ends with the browser. */
+export function setAuthCookies(response: NextResponse, access?: string, refresh?: string, persistent = true): void {
   const base = { httpOnly: true, sameSite: "lax" as const, secure: SECURE, path: "/api" };
   if (access) response.cookies.set(ACCESS_COOKIE, access, { ...base, maxAge: ACCESS_MAX_AGE });
-  if (refresh) response.cookies.set(REFRESH_COOKIE, refresh, { ...base, maxAge: REFRESH_MAX_AGE });
+  if (refresh) response.cookies.set(REFRESH_COOKIE, refresh, persistent ? { ...base, maxAge: REFRESH_MAX_AGE } : base);
 }
 
 export function clearAuthCookies(response: NextResponse): void {
