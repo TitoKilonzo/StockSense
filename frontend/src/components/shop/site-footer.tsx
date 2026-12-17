@@ -3,6 +3,7 @@ import { Logo } from "@/components/brand/logo";
 import { InstallButton } from "@/components/pwa/install-button";
 import { ReceiptText, Smartphone } from "lucide-react";
 import { SHOP_NAME, SHOP_TAGLINE } from "@/lib/config";
+import { SocialLinks } from "./social-links";
 
 const COLUMN_TITLE = "font-display text-lg font-bold text-sand-50";
 const LINK = "inline-flex min-h-9 items-center text-latte underline-offset-4 hover:text-sand-50 hover:underline";
@@ -29,7 +30,6 @@ export function SiteFooter() {
           <Link href="/account" className={LINK}>My account</Link>
           <Link href="/login" className={LINK}>Sign in</Link>
           <Link href="/register" className={LINK}>Create an account</Link>
-          <Link href="/admin" className={LINK}>Shop team dashboard</Link>
         </nav>
 
         <div className="flex flex-col gap-3">
@@ -45,7 +45,7 @@ export function SiteFooter() {
       <div className="border-t border-cocoa-800">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 pb-20 pt-4 text-xs">
           <p>© {SHOP_NAME}. All rights reserved.</p>
-          <p>Prices in Kenya shillings (KSh). Payments by M-Pesa.</p>
+          <SocialLinks />
         </div>
       </div>
     </footer>

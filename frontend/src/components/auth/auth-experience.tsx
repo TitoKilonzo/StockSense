@@ -7,15 +7,22 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Alert, Divider, GlassBackdrop, GlassButton, GlassCard, GlassField, Heading, OtpInput, Rule, TextButton } from "./glass";
 import { GoogleButton } from "./google-button";
 import { ApiError, api, authApi, errorText } from "@/lib/api";
-import { useSession } from "@/lib/session";
+import type { User } from "@/lib/types";
+import { TEAM_ROLES, hasRole, useSession } from "@/lib/session";
 
 type View = "signin" | "signup" | "forgot" | "reset-code" | "new-password" | "done" | "phone" | "phone-code";
 
 const RESEND_SECONDS = 60;
 const MIN_PASSWORD = 10;
 
-function safeNext(value: string | null): string {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/";
+/** Where `?next=` points, or null when it is missing or not a path on this site. */
+function safeNext(value: string | null): string | null {
+  return value && value.startsWith("/") && !value.startsWith("//") ? value : null;
+}
+
+/** Team members land on the dashboard and customers on their portal, unless they were sent here from a page. */
+function landing(user: User, next: string | null): string {
+  return next ?? (hasRole(user, TEAM_ROLES) ? "/admin" : "/account");
 }
 
 function clock(seconds: number) {
@@ -61,7 +68,7 @@ export function AuthExperience({ initial }: { initial: "signin" | "signup" }) {
 
   // Someone who is already signed in has no business here.
   useEffect(() => {
-    if (user) router.replace(next);
+    if (user) router.replace(landing(user, next));
   }, [user, next, router]);
 
   function go(to: View) {
@@ -71,7 +78,7 @@ export function AuthExperience({ initial }: { initial: "signin" | "signup" }) {
     setCode("");
     setBusy(false);
     if (to === "signin" || to === "signup") {
-      const qs = next === "/" ? "" : `?next=${encodeURIComponent(next)}`;
+      const qs = !next ? "" : `?next=${encodeURIComponent(next)}`;
       window.history.replaceState(null, "", `${to === "signin" ? "/login" : "/register"}${qs}`);
     }
   }
@@ -93,13 +100,12 @@ export function AuthExperience({ initial }: { initial: "signin" | "signup" }) {
     return true;
   }
 
-  const finish = () => router.replace(next);
+  const finish = (who: User) => router.replace(landing(who, next));
 
   const signIn = (e: FormEvent) => {
     e.preventDefault();
     void step(async () => {
-      await login(identity.trim(), password, remember);
-      finish();
+      finish(await login(identity.trim(), password, remember));
     });
   };
 
@@ -107,8 +113,7 @@ export function AuthExperience({ initial }: { initial: "signin" | "signup" }) {
     e.preventDefault();
     void step(async () => {
       const [first, ...rest] = fullName.trim().split(/\s+/);
-      await register({ email: email.trim(), password, first_name: first ?? "", last_name: rest.join(" "), phone: "" });
-      finish();
+      finish(await register({ email: email.trim(), password, first_name: first ?? "", last_name: rest.join(" "), phone: "" }));
     });
   };
 
@@ -156,15 +161,13 @@ export function AuthExperience({ initial }: { initial: "signin" | "signup" }) {
   const verifyPhone = (e: FormEvent) => {
     e.preventDefault();
     void step(async () => {
-      await loginWithPhone(phone, code);
-      finish();
+      finish(await loginWithPhone(phone, code));
     });
   };
 
   const google = (credential: string) => {
     void step(async () => {
-      await loginWithGoogle(credential);
-      finish();
+      finish(await loginWithGoogle(credential));
     });
   };
 
