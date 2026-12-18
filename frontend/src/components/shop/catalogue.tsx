@@ -41,7 +41,7 @@ export function Catalogue() {
   const chips = [{ id: "", name: "Everything" }, ...(categories.data?.results ?? [])];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="max-w-xl">
         <Input
           tone="cocoa"
@@ -54,7 +54,7 @@ export function Catalogue() {
         />
       </div>
 
-      <ul className="flex flex-wrap gap-2" aria-label="Categories">
+      <ul className="flex gap-2 overflow-x-auto pb-1" aria-label="Categories">
         {chips.map((c) => {
           const active = String(c.id) === category;
           return (
@@ -64,8 +64,8 @@ export function Catalogue() {
                 aria-pressed={active}
                 onClick={() => window.history.replaceState(null, "", withQuery("/", { q: search, category: String(c.id) }))}
                 className={cn(
-                  "inline-flex min-h-10 items-center gap-2 rounded-full border-2 px-4 text-sm font-semibold",
-                  active ? "border-sand-100 bg-sand-100 text-cocoa-900" : "border-cocoa-600 hover:border-latte",
+                  "inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors",
+                  active ? "border-sand-100 bg-sand-100 text-cocoa-900" : "border-cocoa-700 text-sand-100 hover:border-latte hover:bg-cocoa-800",
                 )}
               >
                 {c.id === "" ? <LayoutGrid className="h-4 w-4" aria-hidden /> : <CategoryIcon name={c.name} className="h-4 w-4" />}

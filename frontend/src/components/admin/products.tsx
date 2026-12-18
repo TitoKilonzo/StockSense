@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { AdjustStockModal, CategoriesModal, MovementsModal, ProductFormModal } from "./product-modals-lazy";
 import { DataTable, PageHead, Sheet, Toolbar } from "./sheet";
+import { ProductImage } from "@/components/shop/product-image";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox, Input, Select } from "@/components/ui/field";
@@ -96,10 +97,13 @@ export function ProductsView() {
                 {
                   header: "Product",
                   cell: (p) => (
-                    <span>
-                      <span className="block font-semibold">{p.name}</span>
-                      <span className="text-xs text-bark">
-                        {p.sku}, {p.category_name}
+                    <span className="flex min-w-0 items-center gap-3">
+                      <ProductImage src={p.image_url} sku={p.sku} alt={p.name} category={p.category_name} className="h-12 w-12 shrink-0 rounded-lg border border-sand-200" />
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">{p.name}</span>
+                        <span className="text-xs text-bark">
+                          {p.sku}, {p.category_name}
+                        </span>
                       </span>
                     </span>
                   ),

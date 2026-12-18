@@ -12,7 +12,7 @@ const PROMISES = [
 
 export default function Home() {
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-9">
       {/* Full-bleed hero: breaks out of the page container and sits flush under the header. */}
       <section
         aria-labelledby="hero-title"
@@ -20,8 +20,8 @@ export default function Home() {
         style={{ backgroundImage: "url(/images/hero.webp)" }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-cocoa-950 via-cocoa-950/85 to-cocoa-950/10 max-md:bg-cocoa-950/75" aria-hidden />
-        <div className="relative mx-auto flex min-h-[26rem] max-w-6xl flex-col justify-center gap-6 px-4 py-14 md:min-h-[30rem]">
-          <h1 id="hero-title" className="max-w-xl font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+        <div className="relative mx-auto flex min-h-[21rem] max-w-6xl flex-col justify-center gap-5 px-4 py-12 md:min-h-[24rem]">
+          <h1 id="hero-title" className="max-w-xl font-display text-3xl font-extrabold leading-[1.08] tracking-tight sm:text-4xl lg:text-5xl">
             Everyday essentials, ready when you are.
           </h1>
           <p className="max-w-md text-lg text-sand-100">Browse what is in stock right now, pay with M-Pesa on your phone and keep every receipt.</p>
@@ -34,22 +34,22 @@ export default function Home() {
         </div>
       </section>
 
-      <ul className="grid gap-4 sm:grid-cols-3" aria-label="Why shop here">
+      <ul className="grid gap-4 border-y border-cocoa-700 py-4 sm:grid-cols-3" aria-label="Why shop here">
         {PROMISES.map(({ Icon, title, text }) => (
-          <li key={title} className="flex items-start gap-4 rounded-xl bg-cocoa-800 p-4">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-cocoa-950 text-sand-100">
-              <Icon className="h-6 w-6" aria-hidden strokeWidth={1.75} />
+          <li key={title} className="flex items-start gap-3">
+            <span className="mt-0.5 text-tq-300">
+              <Icon className="h-5 w-5" aria-hidden strokeWidth={1.8} />
             </span>
-            <span>
-              <span className="block font-display text-lg font-bold">{title}</span>
-              <span className="text-latte">{text}</span>
+            <span className="min-w-0">
+              <span className="block text-sm font-semibold">{title}</span>
+              <span className="text-sm text-latte">{text}</span>
             </span>
           </li>
         ))}
       </ul>
 
-      <section id="shop" aria-labelledby="shop-title" className="flex scroll-mt-24 flex-col gap-6">
-        <h2 id="shop-title" className="text-3xl font-extrabold tracking-tight">
+      <section id="shop" aria-labelledby="shop-title" className="flex scroll-mt-24 flex-col gap-5">
+        <h2 id="shop-title" className="text-2xl font-extrabold tracking-tight sm:text-3xl">
           What are you shopping for?
         </h2>
         <Suspense fallback={<Loading label="Loading the shop" />}>

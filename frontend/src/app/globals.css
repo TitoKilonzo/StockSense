@@ -191,24 +191,13 @@
   .chamfer-tab-br {
     clip-path: polygon(100% 0, 100% 100%, 0 100%);
   }
-  /* A price tag: clipped top-right corner and a punched hole. */
+  /* Clean product surface: keep the familiar warm paper colour without ornamental cut-outs. */
   .tag {
     position: relative;
-    background: var(--color-sand-100);
+    background: var(--color-sand-50);
     color: var(--color-cocoa-900);
-    border-radius: 10px;
-    clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
-  }
-  .tag::before {
-    content: "";
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--color-cocoa-900);
-    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.55);
+    border: 1px solid var(--color-sand-300);
+    border-radius: 16px;
   }
 
   /* A till receipt: lighter paper with a torn bottom edge. */
@@ -250,17 +239,14 @@
   }
 }
 
-/* The dashboard console: a warm wood-grain panel for the side menu, with raised "keys" for the links. */
+/* Calm, flat surfaces for the dashboard navigation. */
 @layer components {
   .wood {
-    background-color: #35200f;
-    background-image:
-      repeating-linear-gradient(92deg, rgb(255 255 255 / 0.028) 0 2px, transparent 2px 9px),
-      repeating-linear-gradient(88deg, rgb(0 0 0 / 0.1) 0 1px, transparent 1px 13px),
-      linear-gradient(180deg, #4b2f20, #2c180f);
+    background-color: var(--color-cocoa-950);
+    background-image: none;
   }
   .key {
-    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 60%);
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 2px 0 rgb(0 0 0 / 0.35);
+    background-image: none;
+    box-shadow: none;
   }
 }

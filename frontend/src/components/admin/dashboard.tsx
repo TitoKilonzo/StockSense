@@ -19,7 +19,7 @@ function Row({ label, value, href, alert }: { label: string; value: string; href
   return (
     <div className="flex items-baseline gap-2 py-1.5">
       <dt className="text-sand-100">{href ? <Link href={href} className="underline underline-offset-4">{label}</Link> : label}</dt>
-      <span aria-hidden className="mb-1 flex-1 border-b-2 border-dotted border-cocoa-600" />
+      <span aria-hidden className="mb-1 flex-1 border-b border-cocoa-700/70" />
       <dd className={`font-display text-lg font-extrabold tabular-nums ${alert ? "rounded bg-warn-400 px-1.5 text-cocoa-950" : ""}`}>{value}</dd>
     </div>
   );
@@ -35,8 +35,8 @@ function Bars({ rows, format }: { rows: { key: string; label: string; value: num
             <span className="min-w-0 truncate font-semibold">{r.label}</span>
             <span className="shrink-0 tabular-nums text-latte">{format(r.value)} · {r.note}</span>
           </div>
-          <div className="mt-1 h-2.5 rounded-full bg-cocoa-800" role="presentation">
-            <div className="h-2.5 rounded-full bg-tq-400" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} />
+          <div className="mt-1.5 h-2 rounded-full bg-cocoa-800" role="presentation">
+            <div className="h-2 rounded-full bg-tq-400" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} />
           </div>
         </li>
       ))}
@@ -47,7 +47,7 @@ function Bars({ rows, format }: { rows: { key: string; label: string; value: num
 function Loading() {
   return (
     <div role="status" aria-label="Loading figures" className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36" />)}</div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-36" />)}</div>
       <div className="grid gap-4 lg:grid-cols-3"><Skeleton className="h-72 lg:col-span-2" /><Skeleton className="h-72" /></div>
       <div className="grid gap-4 lg:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-56" />)}</div>
     </div>
@@ -85,7 +85,7 @@ export function DashboardView() {
         </StatCard>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-3 lg:grid-cols-3">
         <Card
           title="Sales performance"
           className="lg:col-span-2"
@@ -106,7 +106,7 @@ export function DashboardView() {
           <Gauge pct={healthPct} label="of products are comfortably stocked" />
           <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
             {[["Healthy", healthy], ["Running low", d.stock_health.low], ["Sold out", d.stock_health.out]].map(([l, v]) => (
-              <div key={l} className="rounded-lg bg-cocoa-800 px-2 py-2">
+              <div key={l} className="rounded-md bg-cocoa-800/70 px-2 py-2">
                 <dd className="font-display text-xl font-extrabold tabular-nums">{v}</dd>
                 <dt className="text-xs text-latte">{l}</dt>
               </div>
@@ -115,7 +115,7 @@ export function DashboardView() {
         </Card>
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-3">
+      <div className="grid items-start gap-3 lg:grid-cols-3">
         <Card title="Today at the counter">
           <dl>
             <Row label="Orders today" value={number(d.orders_today)} />
@@ -146,7 +146,7 @@ export function DashboardView() {
         ) : (
           <ul className="grid gap-x-6 sm:grid-cols-2">
             {(low.data?.results ?? []).map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-3 border-b border-dotted border-cocoa-600 py-2.5">
+              <li key={p.id} className="flex items-center justify-between gap-3 border-b border-cocoa-700/70 py-2.5 last:border-0">
                 <span className="min-w-0">
                   <span className="block truncate font-semibold">{p.name}</span>
                   <span className="text-sm text-latte tabular-nums">{p.stock_on_hand} left, reorder at {p.reorder_level}</span>

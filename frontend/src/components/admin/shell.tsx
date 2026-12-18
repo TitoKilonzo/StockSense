@@ -61,7 +61,7 @@ const NAV: Entry[] = [
   },
 ];
 
-const KEY = "key flex min-h-11 w-full items-center gap-2.5 rounded-xl border border-cocoa-700/70 bg-cocoa-950/70 px-3 text-left text-sm font-semibold text-sand-50 hover:bg-cocoa-900";
+const KEY = "key flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-sand-100 transition-colors hover:bg-cocoa-800";
 
 function initials(user: User) {
   const letters = `${user.first_name[0] ?? ""}${user.last_name[0] ?? ""}` || user.username.slice(0, 2);
@@ -104,7 +104,7 @@ function TopBar({ user }: { user: User }) {
   }
 
   return (
-    <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-cocoa-700 bg-cocoa-900 px-4 py-3">
+    <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-b border-cocoa-700 pb-4">
       <div className="min-w-0 flex-1 basis-56">
         <p className="truncate font-display text-lg font-extrabold leading-tight sm:text-xl">Hi, {user.first_name || user.username}! Welcome back.</p>
         <p className="truncate text-sm text-latte">Manage stock, check sales and follow orders with ease.</p>
@@ -117,7 +117,7 @@ function TopBar({ user }: { user: User }) {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search products"
           aria-label="Search products"
-          className="min-h-11 w-full rounded-xl border border-cocoa-700 bg-cocoa-950 pl-9 pr-3 text-sm text-sand-50 placeholder:text-latte"
+          className="min-h-10 w-full rounded-lg border border-cocoa-700 bg-cocoa-950/70 pl-9 pr-3 text-sm text-sand-50 placeholder:text-latte"
         />
       </form>
       <div className="flex items-center gap-2">
@@ -127,7 +127,7 @@ function TopBar({ user }: { user: User }) {
             onClick={() => setBell((o) => !o)}
             aria-label={count ? `${count} things need attention` : "No alerts"}
             aria-expanded={bell}
-            className="relative grid h-11 w-11 place-items-center rounded-xl border border-cocoa-700 bg-cocoa-950 hover:bg-cocoa-800"
+            className="relative grid h-10 w-10 place-items-center rounded-lg text-latte transition-colors hover:bg-cocoa-800 hover:text-sand-50"
           >
             <Bell aria-hidden className="h-5 w-5" />
             {count > 0 && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-warn-400 ring-2 ring-cocoa-950" />}
@@ -147,10 +147,10 @@ function TopBar({ user }: { user: User }) {
             </div>
           )}
         </div>
-        <Link href="/" aria-label="View the shop" title="View the shop" className="grid h-11 w-11 place-items-center rounded-xl border border-cocoa-700 bg-cocoa-950 hover:bg-cocoa-800">
+        <Link href="/" aria-label="View the shop" title="View the shop" className="grid h-10 w-10 place-items-center rounded-lg text-latte transition-colors hover:bg-cocoa-800 hover:text-sand-50">
           <Store aria-hidden className="h-5 w-5" />
         </Link>
-        <Link href="/account" className="flex items-center gap-2.5 rounded-xl border border-cocoa-700 bg-cocoa-950 py-1 pl-1 pr-3 hover:bg-cocoa-800">
+        <Link href="/account" className="flex items-center gap-2 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-cocoa-800">
           <span aria-hidden className="grid h-9 w-9 place-items-center rounded-lg bg-tq-400 text-sm font-extrabold text-cocoa-950">{initials(user)}</span>
           <span className="hidden text-left leading-tight sm:block">
             <span className="block max-w-32 truncate text-sm font-semibold">{fullName(user)}</span>
@@ -230,12 +230,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <aside
         id="dashboard-menu"
         className={cn(
-          "wood fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto p-3 text-sand-50 shadow-2xl transition-transform duration-200 motion-reduce:transition-none",
-          "md:sticky md:top-0 md:z-auto md:h-dvh md:w-64 md:max-w-none md:shrink-0 md:translate-x-0 md:shadow-none",
+          "wood fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-cocoa-800 p-4 text-sand-50 shadow-xl transition-transform duration-200 motion-reduce:transition-none",
+          "md:sticky md:top-0 md:z-auto md:h-dvh md:w-60 md:max-w-none md:shrink-0 md:translate-x-0 md:shadow-none",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="key flex items-center justify-between gap-2 rounded-xl border border-cocoa-700/70 bg-cocoa-950/80 px-3 py-2.5">
+        <div className="flex items-center justify-between gap-2 border-b border-cocoa-800 px-1 pb-4">
           <Link href="/admin" onClick={close} aria-label="StockSense dashboard">
             <Logo className="text-xl" markClassName="h-8 w-8" />
           </Link>
@@ -243,15 +243,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <X className="h-5 w-5" aria-hidden />
           </button>
         </div>
-        <p className="mb-2 mt-4 inline-block self-start rounded-md border border-warn-400/60 bg-cocoa-950/60 px-2 py-0.5 text-xs font-bold text-warn-400">Manage</p>
-        <nav aria-label="Dashboard" className="flex flex-col gap-2">
+        <p className="mb-2 mt-5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-latte">Workspace</p>
+        <nav aria-label="Dashboard" className="flex flex-col gap-1">
           {entries.map((n) => {
             const childActive = !!n.items?.some((i) => here(i.href));
             if (!n.items) {
               const on = here(n.href!);
               return (
-                <Link key={n.label} href={n.href!} onClick={close} aria-current={on ? "page" : undefined} className={KEY}>
-                  <span aria-hidden className={cn("h-5 w-1 rounded-full", on ? "bg-tq-400" : "bg-cocoa-600")} />
+                <Link key={n.label} href={n.href!} onClick={close} aria-current={on ? "page" : undefined} className={cn(KEY, on && "bg-cocoa-800 text-tq-300")}>
                   <n.Icon className="h-[18px] w-[18px] shrink-0" aria-hidden strokeWidth={1.75} />
                   {n.label}
                 </Link>
@@ -260,23 +259,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
             const isOpen = toggled[n.label] ?? childActive;
             return (
               <div key={n.label} className="flex flex-col gap-1.5">
-                <button type="button" aria-expanded={isOpen} onClick={() => setToggled((t) => ({ ...t, [n.label]: !isOpen }))} className={KEY}>
-                  <span aria-hidden className={cn("h-5 w-1 rounded-full", childActive ? "bg-tq-400" : "bg-cocoa-600")} />
+                <button type="button" aria-expanded={isOpen} onClick={() => setToggled((t) => ({ ...t, [n.label]: !isOpen }))} className={cn(KEY, childActive && "bg-cocoa-800 text-tq-300")}>
                   <n.Icon className="h-[18px] w-[18px] shrink-0" aria-hidden strokeWidth={1.75} />
                   <span className="flex-1">{n.label}</span>
                   <ChevronDown aria-hidden className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", isOpen && "rotate-180")} />
                 </button>
                 {isOpen && (
-                  <ul className="flex flex-col gap-0.5 rounded-xl bg-cocoa-950/60 p-1.5 shadow-[inset_0_2px_6px_rgb(0_0_0/0.5)]">
+                  <ul className="ml-5 flex flex-col gap-0.5 border-l border-cocoa-700 py-1 pl-3">
                     {n.items.map((i) => (
                       <li key={i.href}>
                         <Link
                           href={i.href}
                           onClick={close}
                           aria-current={here(i.href) ? "page" : undefined}
-                          className={cn("flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm", here(i.href) ? "font-bold text-tq-300" : "text-sand-100 hover:bg-cocoa-800")}
+                          className={cn("flex min-h-9 items-center rounded-md px-2 text-sm transition-colors", here(i.href) ? "bg-cocoa-800 font-semibold text-tq-300" : "text-latte hover:bg-cocoa-800 hover:text-sand-50")}
                         >
-                          <span aria-hidden className={cn("h-1.5 w-1.5 rounded-full", here(i.href) ? "bg-tq-400" : "bg-cocoa-600")} />
                           {i.label}
                         </Link>
                       </li>
@@ -287,8 +284,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
             );
           })}
         </nav>
-        <div className="mt-auto flex flex-col gap-2 pt-5">
-          <Clock className="key rounded-xl border border-cocoa-700/70 bg-cocoa-950/80 px-4 py-2.5" />
+        <div className="mt-auto flex flex-col gap-1 border-t border-cocoa-800 pt-4">
+          <Clock className="px-3 py-2" />
           <Link href="/account" onClick={close} className={KEY}>
             <UserRound className="h-[18px] w-[18px]" aria-hidden /> My account
           </Link>
@@ -297,7 +294,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
-      <main id="main" className="min-w-0 flex-1 px-4 py-5 text-sand-50 md:px-6 lg:px-8">
+      <main id="main" className="min-w-0 flex-1 px-4 py-6 text-sand-50 md:px-7 lg:px-9">
         <div className="mx-auto max-w-6xl">
           <TopBar user={user} />
           {children}

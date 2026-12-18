@@ -9,7 +9,7 @@ import { kes } from "@/lib/format";
 /** A dark console card: the dashboard's counterpart to the sand sheets used on list pages. */
 export function Card({ title, action, children, className }: { title?: string; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("min-w-0 rounded-2xl border border-cocoa-700 bg-cocoa-900 p-4 text-sand-50 shadow-[0_1px_0_rgb(255_255_255/0.04)_inset] sm:p-5", className)}>
+    <section className={cn("min-w-0 rounded-xl border border-cocoa-700/80 bg-cocoa-900/70 p-4 text-sand-50 sm:p-5", className)}>
       {(title || action) && (
         <div className="mb-3 flex items-center justify-between gap-3">
           {title && <h2 className="font-display text-lg font-bold">{title}</h2>}
@@ -48,10 +48,10 @@ export function Delta({ pct, label }: { pct: number | null; label: string }) {
 
 export function StatCard({ label, value, Icon, href, children }: { label: string; value: string; Icon: LucideIcon; href: string; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-cocoa-700 bg-cocoa-900 p-4 text-sand-50">
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-cocoa-700/80 bg-cocoa-900/70 p-4 text-sand-50">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-latte">{label}</p>
-        <span className="grid h-9 w-9 place-items-center rounded-lg bg-cocoa-800 text-tq-400">
+        <span className="grid h-8 w-8 place-items-center rounded-md bg-cocoa-800 text-tq-300">
           <Icon aria-hidden className="h-[18px] w-[18px]" />
         </span>
       </div>

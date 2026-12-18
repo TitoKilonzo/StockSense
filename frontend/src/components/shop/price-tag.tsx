@@ -20,27 +20,25 @@ export function toCartProduct(p: ShopProduct) {
   return { id: p.id, sku: p.sku, name: p.name, price: p.price, max: p.max_quantity };
 }
 
-/** A product as a hanging price tag: chamfered corner, punched hole. */
+/** A compact product card with clear price, stock status and purchase action. */
 export function PriceTag({ product }: { product: ShopProduct }) {
   const toast = useToast();
   const soldOut = product.availability === "out";
   return (
-    <li className="tag flex flex-col gap-3 p-4 pt-10 [contain-intrinsic-size:auto_22rem] [content-visibility:auto]">
-      <Link href={`/products/${product.id}`} tabIndex={-1} aria-hidden className="block">
-        <ProductImage src={product.image_url} sku={product.sku} alt="" category={product.category_name} className="aspect-[4/3] w-full rounded-lg" />
+    <li className="flex flex-col gap-3 overflow-hidden rounded-2xl border border-sand-300/80 bg-sand-50 p-3 text-cocoa-900 transition-shadow hover:shadow-md [contain-intrinsic-size:auto_22rem] [content-visibility:auto]">
+      <Link href={`/products/${product.id}`} tabIndex={-1} aria-hidden className="block overflow-hidden rounded-xl bg-white">
+        <ProductImage src={product.image_url} sku={product.sku} alt="" category={product.category_name} className="aspect-[4/3] w-full rounded-xl" />
       </Link>
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="text-sm text-bark">{product.category_name}</p>
-          <h3 className="text-lg font-bold leading-snug">
+      <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-xs font-semibold uppercase tracking-wide text-bark">{product.category_name}</p>
+          <h3 className="text-base font-bold leading-snug">
             <Link href={`/products/${product.id}`} className="underline-offset-4 hover:underline">
               {product.name}
             </Link>
           </h3>
-        </div>
       </div>
-      <div className="mt-auto flex items-end justify-between gap-2">
-        <p className="font-display text-2xl font-extrabold tabular-nums">{kes(product.price)}</p>
+      <div className="mt-auto flex items-end justify-between gap-2 border-t border-sand-200 pt-3">
+        <p className="font-display text-xl font-bold tabular-nums">{kes(product.price)}</p>
         <AvailabilityBadge availability={product.availability} />
       </div>
       <Button
