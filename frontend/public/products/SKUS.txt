@@ -1,0 +1,22 @@
+ung-2kg.jpg  Maize Flour 2kg
+sug-1kg.jpg  Sugar 1kg
+ric-1kg.jpg  Pishori Rice 1kg
+oil-1l.jpg  Cooking Oil 1L
+flr-2kg.jpg  Wheat Flour 2kg
+bns-1kg.jpg  Beans 1kg
+slt-500.jpg  Salt 500g
+mlk-500.jpg  Fresh Milk 500ml
+brd-400.jpg  Bread 400g
+egg-try.jpg  Eggs Tray of 30
+sda-500.jpg  Soda 500ml
+wtr-1l.jpg  Bottled Water 1L
+tea-250.jpg  Tea Leaves 250g
+sop-bar.jpg  Bar Soap
+det-1kg.jpg  Laundry Detergent 1kg
+tpr-4pk.jpg  Toilet Paper 4 Pack
+tps-100.jpg  Toothpaste 100ml
+pad-8pk.jpg  Sanitary Pads 8 Pack
+ltn-200.jpg  Body Lotion 200ml
+exb-96p.jpg  Exercise Book 96 Pages
+pen-blu.jpg  Ball Pen Blue
+geo-set.jpg  Geometry Set

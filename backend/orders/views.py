@@ -1,8 +1,9 @@
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.core.cache import cache
-from django.db.models import DecimalField, ExpressionWrapper, F, Sum
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Sum
+from django.db.models.functions import TruncMonth
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
@@ -11,6 +12,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from accounts.models import User
 from accounts.permissions import IsTeamMember
 from catalog.models import Product
 from payments.models import Payment
@@ -79,7 +81,7 @@ class OrderViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.Ge
         return Response(OrderSerializer(self.get_queryset().get(pk=order.pk)).data)
 
 
-DASHBOARD_CACHE_KEY = "dashboard:v1"
+DASHBOARD_CACHE_KEY = "dashboard:v2"
 DASHBOARD_CACHE_SECONDS = 60
 
 
@@ -100,8 +102,60 @@ def _build_dashboard():
         .annotate(units=Sum("quantity"))
         .order_by("-units")[:5]
     )
+    previous = live_orders.filter(created_at__gte=since - timedelta(days=30), created_at__lt=since)
+    current = live_orders.filter(created_at__gte=since)
+    prev_total = previous.aggregate(t=Sum("total"), n=Count("id"))
+    cur_total = current.aggregate(t=Sum("total"), n=Count("id"))
+    customers = User.objects.filter(role=User.Role.CUSTOMER, is_active=True).exclude(username__startswith="walkin")
+
+    # The last twelve calendar months, oldest first, for the performance chart.
+    tz = timezone.get_current_timezone()
+    today = timezone.localdate()
+    months = []
+    for back in range(11, -1, -1):
+        index = today.year * 12 + today.month - 1 - back
+        months.append(date(index // 12, index % 12 + 1, 1))
+    first = timezone.make_aware(datetime.combine(months[0], time.min), tz)
+    by_month = {
+        row["m"].date().replace(day=1) if hasattr(row["m"], "date") else row["m"]: row
+        for row in live_orders.filter(created_at__gte=first)
+        .annotate(m=TruncMonth("created_at", tzinfo=tz))
+        .values("m")
+        .annotate(revenue=Sum("total"), orders=Count("id"))
+    }
+    monthly = [
+        {
+            "month": f"{m.year}-{m.month:02d}",
+            "label": m.strftime("%b"),
+            "revenue": (by_month.get(m) or {}).get("revenue") or Decimal("0"),
+            "orders": (by_month.get(m) or {}).get("orders") or 0,
+        }
+        for m in months
+    ]
+
+    by_category = list(
+        OrderItem.objects.filter(order__created_at__gte=since)
+        .exclude(order__status=Order.Status.CANCELLED)
+        .values("product__category__name")
+        .annotate(revenue=Sum(F("quantity") * F("unit_price"), output_field=DecimalField(max_digits=16, decimal_places=2)))
+        .order_by("-revenue")[:5]
+    )
+    category_total = sum((r["revenue"] or Decimal("0")) for r in by_category) or Decimal("1")
+    out = active.filter(stock_on_hand=0).count()
+    low = active.filter(stock_on_hand__lte=F("reorder_level")).count()
     return {
         "generated_at": now,
+        "previous_revenue_30_days": prev_total["t"] or Decimal("0"),
+        "orders_last_30_days": cur_total["n"] or 0,
+        "orders_previous_30_days": prev_total["n"] or 0,
+        "customers_total": customers.count(),
+        "customers_new_30_days": customers.filter(date_joined__gte=since).count(),
+        "monthly": monthly,
+        "stock_health": {"healthy": max(0, active.count() - low), "low": max(0, low - out), "out": out},
+        "sales_by_category": [
+            {"name": r["product__category__name"], "revenue": r["revenue"] or Decimal("0"), "share_pct": round(float((r["revenue"] or 0) / category_total * 100), 1)}
+            for r in by_category
+        ],
         "products_active": active.count(),
         "products_low_stock": active.filter(stock_on_hand__lte=F("reorder_level")).count(),
         "products_out_of_stock": active.filter(stock_on_hand=0).count(),

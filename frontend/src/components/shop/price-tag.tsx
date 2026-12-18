@@ -27,7 +27,7 @@ export function PriceTag({ product }: { product: ShopProduct }) {
   return (
     <li className="tag flex flex-col gap-3 p-4 pt-10 [contain-intrinsic-size:auto_22rem] [content-visibility:auto]">
       <Link href={`/products/${product.id}`} tabIndex={-1} aria-hidden className="block">
-        <ProductImage src={product.image_url} alt="" category={product.category_name} className="aspect-[4/3] w-full rounded-lg" />
+        <ProductImage src={product.image_url} sku={product.sku} alt="" category={product.category_name} className="aspect-[4/3] w-full rounded-lg" />
       </Link>
       <div className="flex items-start gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">

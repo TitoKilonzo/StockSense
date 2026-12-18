@@ -203,3 +203,31 @@ class PlatformTests(BaseAPITestCase):
         schema = self.client.get("/api/schema/")
         self.assertEqual(schema.status_code, 200)
         self.assertEqual(self.client.get("/api/docs/").status_code, 200)
+
+
+class DashboardOverviewTests(BaseAPITestCase):
+    def test_overview_fields_for_the_console(self):
+        from django.core.cache import cache
+        from datetime import timedelta
+        from django.utils import timezone
+        from orders.models import Order, OrderItem
+
+        cache.clear()
+        rice = self.make_product("R-1", price="100.00", stock=3, name="Rice")
+        self.make_product("S-1", price="50.00", stock=0, name="Salt")
+        recent = Order.objects.create(customer=self.customer, status=Order.Status.PAID, total=Decimal("300.00"))
+        OrderItem.objects.create(order=recent, product=rice, quantity=3, unit_price=rice.price)
+        older = Order.objects.create(customer=self.customer, status=Order.Status.PAID, total=Decimal("100.00"), created_at=timezone.now() - timedelta(days=40))
+        OrderItem.objects.create(order=older, product=rice, quantity=1, unit_price=rice.price)
+        data = self.act_as(self.staff).get(f"{API}/dashboard/").json()
+        self.assertEqual(Decimal(data["revenue_last_30_days"]), Decimal("300.00"))
+        self.assertEqual(Decimal(data["previous_revenue_30_days"]), Decimal("100.00"))
+        self.assertEqual((data["orders_last_30_days"], data["orders_previous_30_days"]), (1, 1))
+        self.assertGreaterEqual(data["customers_total"], 1)
+        self.assertEqual(len(data["monthly"]), 12)
+        self.assertEqual(sum(Decimal(m["revenue"]) for m in data["monthly"]), Decimal("400.00"))
+        self.assertEqual(data["monthly"][-1]["orders"], 1)
+        health = data["stock_health"]
+        self.assertEqual(health["out"], 1)
+        self.assertEqual(sum(health.values()), data["products_active"])
+        self.assertEqual(data["sales_by_category"][0]["share_pct"], 100.0)

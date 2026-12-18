@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { AdjustStockModal, CategoriesModal, MovementsModal, ProductFormModal } from "./product-modals-lazy";
 import { DataTable, PageHead, Sheet, Toolbar } from "./sheet";
@@ -20,10 +20,18 @@ const PAGE_SIZE = 20;
 export function ProductsView() {
   const { user } = useSession();
   const canEdit = hasRole(user, MANAGER_ROLES);
-  const [text, setText] = useState("");
+  const fromAddress = (key: string) => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(key));
+  const [text, setText] = useState(() => fromAddress("q") ?? "");
   const [category, setCategory] = useState("");
-  const [lowOnly, setLowOnly] = useState(false);
+  const [lowOnly, setLowOnly] = useState(() => !!fromAddress("low"));
   const search = useDebounced(text.trim());
+
+  // The dashboard's search box and alert links arrive as ?q= and ?low=1 (read above), or as an event when this page is already open.
+  useEffect(() => {
+    const onSearch = (e: Event) => setText((e as CustomEvent<string>).detail);
+    window.addEventListener("stocksense:product-search", onSearch);
+    return () => window.removeEventListener("stocksense:product-search", onSearch);
+  }, []);
 
   const categories = useSWR<Page<Category>>("categories?page_size=100");
   const [page, setPage] = usePage(`${search}|${category}|${lowOnly}`);

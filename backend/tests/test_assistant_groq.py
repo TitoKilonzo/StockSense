@@ -148,3 +148,36 @@ class GroqChatTests(BaseAPITestCase):
             with self.assertRaises(ProviderBusy) as ctx:
                 GroqProvider()._http_post({})
         self.assertEqual(ctx.exception.retry_after, 12.0)
+
+
+class GroqFailureTests(BaseAPITestCase):
+    def post_with(self, status, headers=None):
+        response = mock.Mock(status_code=status, headers=headers or {}, text="oops")
+        with mock.patch("requests.post", return_value=response):
+            with self.assertRaises(ProviderBusy) as ctx:
+                GroqProvider()._http_post({})
+        return ctx.exception.retry_after
+
+    def test_bad_key_pauses_for_a_long_time_instead_of_erroring(self):
+        self.assertEqual(self.post_with(401), 300)
+
+    def test_malformed_request_answers_this_one_from_rules(self):
+        self.assertEqual(self.post_with(400), 5)
+
+    def test_server_errors_pause_briefly(self):
+        self.assertEqual(self.post_with(503), 30)
+
+    def test_network_failure_is_busy_not_a_crash(self):
+        import requests
+
+        with mock.patch("requests.post", side_effect=requests.ConnectTimeout()):
+            with self.assertRaises(ProviderBusy):
+                GroqProvider()._http_post({})
+
+    def test_past_the_deadline_it_stops_calling_groq(self):
+        provider = GroqProvider()
+        provider._started -= GroqProvider.DEADLINE
+        with mock.patch("requests.post") as post:
+            with self.assertRaises(ProviderBusy):
+                provider._http_post({})
+        post.assert_not_called()

@@ -1,6 +1,7 @@
 """Chat providers: Anthropic (when ANTHROPIC_API_KEY is set) or a deterministic rule-based fallback."""
 import json
 import logging
+import time
 
 from django.conf import settings
 
@@ -55,16 +56,25 @@ class GroqProvider:
 
     URL = "https://api.groq.com/openai/v1/chat/completions"
 
+    # The whole conversation has to finish well inside the web app's 20 second limit on API calls, or the
+    # visitor sees "server can't be reached" instead of an answer. Past the deadline we answer from rules.
+    DEADLINE = 14.0
+    STEP_TIMEOUT = 7.0
+
     def __init__(self, post=None):
         self.tokens_used = 0
         self._post = post or self._http_post
+        self._started = time.monotonic()
 
     def _http_post(self, payload):
         import requests
 
+        remaining = self.DEADLINE - (time.monotonic() - self._started)
+        if remaining < 1:
+            raise ProviderBusy(5)
         try:
             r = requests.post(
-                self.URL, json=payload, timeout=20,
+                self.URL, json=payload, timeout=min(self.STEP_TIMEOUT, remaining),
                 headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}", "Content-Type": "application/json"},
             )
         except requests.RequestException:
@@ -73,7 +83,12 @@ class GroqProvider:
             raise ProviderBusy(float(r.headers.get("retry-after", 30) or 30))
         if r.status_code >= 500:
             raise ProviderBusy(30)
-        r.raise_for_status()
+        if r.status_code in (401, 403):
+            log.error("Groq refused the API key (HTTP %s). Check GROQ_API_KEY.", r.status_code)
+            raise ProviderBusy(300)
+        if r.status_code >= 400:  # e.g. the model produced a malformed tool call: answer this one from rules
+            log.warning("Groq returned HTTP %s: %s", r.status_code, r.text[:200])
+            raise ProviderBusy(5)
         return r.json()
 
     @staticmethod

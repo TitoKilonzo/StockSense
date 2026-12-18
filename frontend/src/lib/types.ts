@@ -131,6 +131,14 @@ export interface Dashboard {
   orders_pending: number;
   payments_needing_review: number;
   revenue_last_30_days: string;
+  previous_revenue_30_days: string;
+  orders_last_30_days: number;
+  orders_previous_30_days: number;
+  customers_total: number;
+  customers_new_30_days: number;
+  monthly: { month: string; label: string; revenue: string; orders: number }[];
+  stock_health: { healthy: number; low: number; out: number };
+  sales_by_category: { name: string; revenue: string; share_pct: number }[];
   top_products_last_30_days: { sku: string; name: string; units: number }[];
 }
 
