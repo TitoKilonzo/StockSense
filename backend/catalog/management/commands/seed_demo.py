@@ -126,7 +126,9 @@ class Command(BaseCommand):
                 Category.objects.all().delete()
             users = self._create_users(password)
             products = self._create_products()
-            self._simulate(products, users["walkin"], options["days"], random.Random(options["seed"]))
+            rng = random.Random(options["seed"])
+            self._simulate(products, users["walkin"], options["days"], rng)
+            self._demo_purchases(users["customer"], products, rng)
 
         if options["verbosity"] > 0:
             self.stdout.write(self.style.SUCCESS(
@@ -173,6 +175,23 @@ class Command(BaseCommand):
         Product.objects.bulk_create(products)
         by_sku = {p.sku: p for p in Product.objects.select_related("category")}
         return [(by_sku[row[0]], row[5]) for row in CATALOGUE]  # (product, base daily demand)
+
+    def _demo_purchases(self, customer, products, rng):
+        """A few small orders for the demo customer so their purchase dashboard has something to show.
+
+        They are shop-floor-sized baskets that never touch the stock ledger, so the forecasting data stays untouched.
+        """
+        tz = timezone.get_current_timezone()
+        today = timezone.localdate()
+        plan = [(3, Order.Status.FULFILLED), (11, Order.Status.FULFILLED), (19, Order.Status.FULFILLED), (33, Order.Status.FULFILLED),
+                (47, Order.Status.PAID), (62, Order.Status.FULFILLED), (80, Order.Status.FULFILLED), (1, Order.Status.PENDING), (26, Order.Status.CANCELLED)]
+        for days_ago, status in plan:
+            picks = rng.sample(products, rng.randint(2, 4))
+            lines = [(product, rng.randint(1, 3)) for product, _ in picks]
+            moment = timezone.make_aware(datetime.combine(today - timedelta(days=days_ago), time(rng.randint(9, 19), rng.randint(0, 59))), tz)
+            order = Order.objects.create(customer=customer, status=status, total=sum(p.price * q for p, q in lines), created_at=moment)
+            OrderItem.objects.bulk_create([OrderItem(order=order, product=p, quantity=q, unit_price=p.price) for p, q in lines])
+            Order.objects.filter(pk=order.pk).update(updated_at=moment + timedelta(minutes=5))
 
     def _simulate(self, products, walkin, days, rng):
         tz = timezone.get_current_timezone()

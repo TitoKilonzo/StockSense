@@ -14,3 +14,4 @@ MIDDLEWARE = [m for m in MIDDLEWARE if "whitenoise" not in m]
 
 # Tests must never call the real Anthropic API, whatever is in the environment.
 ANTHROPIC_API_KEY = ""
+GROQ_API_KEY = ""

@@ -32,6 +32,16 @@ def env_list(name, default=""):
     return [v.strip() for v in os.environ.get(name, default).split(",") if v.strip()]
 
 
+def clean_origin(value):
+    """Browsers send origins as scheme://host[:port] with no path, so a pasted URL's trailing slash is dropped."""
+    return value.rstrip("/")
+
+
+def clean_host(value):
+    """ALLOWED_HOSTS takes bare host names, so a pasted https://host/ becomes host."""
+    return value.split("://", 1)[-1].split("/", 1)[0]
+
+
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
@@ -45,7 +55,11 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("Set DJANGO_SECRET_KEY (or DJANGO_DEBUG=1 for local development).")
 
-ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+ALLOWED_HOSTS = [clean_host(h) for h in env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")]
+# Render sets this to the service's own address (e.g. my-api.onrender.com), so health checks and the proxy always get through.
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if _render_host and _render_host not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(_render_host)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -238,7 +252,7 @@ if MPESA["BASE_URL"] and MPESA["ENV"] == "production":
 if MPESA["CALLBACK_SECRET"] and len(MPESA["CALLBACK_SECRET"]) < 24:
     raise ImproperlyConfigured("MPESA_CALLBACK_SECRET must be at least 24 characters.")
 
-CORS_ALLOWED_ORIGINS = env_list("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
+CORS_ALLOWED_ORIGINS = [clean_origin(o) for o in env_list("CORS_ALLOWED_ORIGINS", "http://localhost:3000")]
 
 # Trust X-Forwarded-For for audit-log IPs only when running behind a proxy you control.
 TRUST_X_FORWARDED_FOR = os.environ.get("TRUST_X_FORWARDED_FOR", "0") == "1"
@@ -248,7 +262,7 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SSL_REDIRECT", "0") == "1"
     SESSION_COOKIE_SECURE = SECURE_SSL_REDIRECT
     CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT
-    CSRF_TRUSTED_ORIGINS = env_list("CSRF_TRUSTED_ORIGINS")
+    CSRF_TRUSTED_ORIGINS = [clean_origin(o) for o in env_list("CSRF_TRUSTED_ORIGINS")]
 
 LOGGING = {
     "version": 1,
@@ -270,6 +284,14 @@ if os.environ.get("SENTRY_DSN"):
 ASSISTANT_NAME = os.environ.get("ASSISTANT_NAME", "Ghala")
 ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL", "claude-haiku-5-5")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+# Groq (OpenAI-compatible API) is used first when its key is set. Check the current model names at console.groq.com/docs/models.
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+# Token budgets per day (Nairobi time). Past a budget Ghala falls back to quick rule-based answers instead of spending more.
+ASSISTANT_USER_DAILY_TOKENS = int(os.environ.get("ASSISTANT_USER_DAILY_TOKENS", "15000"))
+ASSISTANT_ANON_DAILY_TOKENS = int(os.environ.get("ASSISTANT_ANON_DAILY_TOKENS", "5000"))
+ASSISTANT_GLOBAL_DAILY_TOKENS = int(os.environ.get("ASSISTANT_GLOBAL_DAILY_TOKENS", "300000"))
+ASSISTANT_MAX_OUTPUT_TOKENS = int(os.environ.get("ASSISTANT_MAX_OUTPUT_TOKENS", "300"))
 
 # Sign-in options. Google needs a Web client id from Google Cloud. SMS codes need Africa's Talking (or DEBUG for the log).
 GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "")

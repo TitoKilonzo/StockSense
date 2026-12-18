@@ -89,3 +89,62 @@ class OverviewSerializer(serializers.Serializer):
     top_products = TopProductSerializer(many=True)
     abc = serializers.ListField(child=serializers.DictField())
     inventory = InventoryHealthSerializer()
+
+
+class MyKpisSerializer(serializers.Serializer):
+    spent = serializers.DecimalField(max_digits=16, decimal_places=2)
+    previous_spent = serializers.DecimalField(max_digits=16, decimal_places=2)
+    change_pct = serializers.FloatField(allow_null=True)
+    orders = serializers.IntegerField()
+    units = serializers.IntegerField()
+    average_order = serializers.DecimalField(max_digits=16, decimal_places=2)
+    open_orders = serializers.IntegerField()
+    open_total = serializers.DecimalField(max_digits=16, decimal_places=2)
+    cancelled_orders = serializers.IntegerField()
+
+
+class MyMonthSerializer(serializers.Serializer):
+    month = serializers.CharField()
+    label = serializers.CharField()
+    spent = serializers.DecimalField(max_digits=16, decimal_places=2)
+    orders = serializers.IntegerField()
+
+
+class MyStatusSerializer(serializers.Serializer):
+    status = serializers.CharField()
+    label = serializers.CharField()
+    count = serializers.IntegerField()
+
+
+class MyProductSerializer(serializers.Serializer):
+    product_id = serializers.IntegerField()
+    name = serializers.CharField()
+    units = serializers.IntegerField()
+    spent = serializers.DecimalField(max_digits=16, decimal_places=2)
+
+
+class MyCategorySerializer(serializers.Serializer):
+    name = serializers.CharField()
+    spent = serializers.DecimalField(max_digits=16, decimal_places=2)
+    units = serializers.IntegerField()
+    share_pct = serializers.FloatField()
+
+
+class MyActivitySerializer(serializers.Serializer):
+    kind = serializers.CharField()
+    at = serializers.DateTimeField()
+    order_id = serializers.IntegerField()
+    reference = serializers.CharField()
+    amount = serializers.DecimalField(max_digits=16, decimal_places=2)
+
+
+class MyOverviewSerializer(serializers.Serializer):
+    days = serializers.IntegerField()
+    start = serializers.DateField()
+    end = serializers.DateField()
+    kpis = MyKpisSerializer()
+    monthly = MyMonthSerializer(many=True)
+    status = MyStatusSerializer(many=True)
+    top_products = MyProductSerializer(many=True)
+    categories = MyCategorySerializer(many=True)
+    activity = MyActivitySerializer(many=True)

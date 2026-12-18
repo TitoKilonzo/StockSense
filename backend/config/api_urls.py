@@ -45,6 +45,7 @@ urlpatterns = [
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
     path("assistant/chat/", assistant_views.ChatView.as_view(), name="assistant-chat"),
     path("analytics/overview/", analytics_views.OverviewView.as_view(), name="analytics-overview"),
+    path("analytics/me/", analytics_views.MyOverviewView.as_view(), name="analytics-me"),
     path("analytics/export/", analytics_views.ExportView.as_view(), name="analytics-export"),
     path("", include(router.urls)),
 ]

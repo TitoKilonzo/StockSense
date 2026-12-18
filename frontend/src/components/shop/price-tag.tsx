@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
-import { CategoryIcon } from "@/lib/category-icons";
+import { ProductImage } from "./product-image";
 import { ShoppingBasket } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -25,11 +25,11 @@ export function PriceTag({ product }: { product: ShopProduct }) {
   const toast = useToast();
   const soldOut = product.availability === "out";
   return (
-    <li className="tag flex flex-col gap-3 p-4 pt-10 [contain-intrinsic-size:auto_14rem] [content-visibility:auto]">
+    <li className="tag flex flex-col gap-3 p-4 pt-10 [contain-intrinsic-size:auto_22rem] [content-visibility:auto]">
+      <Link href={`/products/${product.id}`} tabIndex={-1} aria-hidden className="block">
+        <ProductImage src={product.image_url} alt="" category={product.category_name} className="aspect-[4/3] w-full rounded-lg" />
+      </Link>
       <div className="flex items-start gap-3">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-cocoa-800 text-sand-100">
-          <CategoryIcon name={product.category_name} className="h-6 w-6" />
-        </span>
         <div className="flex min-w-0 flex-col gap-0.5">
           <p className="text-sm text-bark">{product.category_name}</p>
           <h3 className="text-lg font-bold leading-snug">

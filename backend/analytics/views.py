@@ -10,8 +10,10 @@ from rest_framework.views import APIView
 from accounts.permissions import IsManagerOrAdmin
 from audit.services import record
 
-from . import services
-from .serializers import OverviewSerializer
+from rest_framework.permissions import IsAuthenticated
+
+from . import personal, services
+from .serializers import MyOverviewSerializer, OverviewSerializer
 
 CACHE_SECONDS = 300
 DAYS_PARAM = OpenApiParameter("days", int, description="Look-back window in days, 7 to 365. Default 90.")
@@ -44,6 +46,16 @@ class OverviewView(APIView):
         days = _days(request)
         data = cache.get_or_set(f"analytics:overview:{days}", lambda: services.build_overview(days), CACHE_SECONDS)
         return Response(OverviewSerializer(data).data)
+
+
+class MyOverviewView(APIView):
+    """The signed-in person's own spending, products, order statuses and recent activity. Never shows anyone else's."""
+
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(parameters=[DAYS_PARAM], responses=MyOverviewSerializer)
+    def get(self, request):
+        return Response(MyOverviewSerializer(personal.build_personal(request.user, _days(request))).data)
 
 
 class ExportView(APIView):

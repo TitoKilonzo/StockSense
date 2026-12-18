@@ -28,6 +28,8 @@ class Product(models.Model):
     stock_on_hand = models.IntegerField(default=0)
     reorder_level = models.PositiveIntegerField(default=5)
     lead_time_days = models.PositiveSmallIntegerField(default=3)
+    # A link to a photo hosted elsewhere (a CDN or image host). Files are not stored here, so deploys never lose them.
+    image_url = models.URLField(max_length=500, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
     updated_at = models.DateTimeField(auto_now=True)

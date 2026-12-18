@@ -41,6 +41,7 @@ export interface ShopProduct {
   category: number;
   category_name: string;
   price: string;
+  image_url: string;
   availability: Availability;
   max_quantity: number;
 }
@@ -57,6 +58,7 @@ export interface Product {
   stock_on_hand: number;
   reorder_level: number;
   lead_time_days: number;
+  image_url: string;
   is_active: boolean;
   is_low_stock: boolean;
   created_at: string;
@@ -178,4 +180,26 @@ export interface StockCover {
   days_of_cover: number | null;
   stock_value_at_cost: string;
   status: string;
+}
+
+export interface MyAnalytics {
+  days: number;
+  start: string;
+  end: string;
+  kpis: {
+    spent: string;
+    previous_spent: string;
+    change_pct: number | null;
+    orders: number;
+    units: number;
+    average_order: string;
+    open_orders: number;
+    open_total: string;
+    cancelled_orders: number;
+  };
+  monthly: { month: string; label: string; spent: string; orders: number }[];
+  status: { status: OrderStatus; label: string; count: number }[];
+  top_products: { product_id: number; name: string; units: number; spent: string }[];
+  categories: { name: string; spent: string; units: number; share_pct: number }[];
+  activity: { kind: string; at: string; order_id: number; reference: string; amount: string }[];
 }

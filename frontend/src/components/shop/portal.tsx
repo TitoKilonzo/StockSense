@@ -9,6 +9,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { EmptyState, ErrorNote, Loading } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
+import { Insights } from "./insights";
 import { ApiError, api, errorText } from "@/lib/api";
 import { dateOnly, dateTime, fullName, kes, ORDER_STATUS_LABEL, ROLE_LABEL } from "@/lib/format";
 import { MANAGER_ROLES, TEAM_ROLES, hasRole, useSession } from "@/lib/session";
@@ -191,6 +192,8 @@ export function Portal() {
           </p>
         </div>
       </header>
+      <Insights />
+      <h2 className="-mb-2 font-display text-2xl font-bold">Your account</h2>
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
           {team && <Workspace user={user} />}

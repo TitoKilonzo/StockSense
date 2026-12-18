@@ -5,6 +5,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { AvailabilityBadge, toCartProduct } from "./price-tag";
 import { CategoryIcon } from "@/lib/category-icons";
+import { ProductImage } from "./product-image";
 import { ArrowLeft } from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ErrorNote, Loading } from "@/components/ui/states";
@@ -33,6 +34,7 @@ export function ProductDetail({ id }: { id: string }) {
         <ArrowLeft className="h-4 w-4" aria-hidden /> Back to the shop
       </Link>
       <div className="tag flex flex-col gap-4 p-6 pt-12">
+        <ProductImage src={data.image_url} alt={data.name} category={data.category_name} eager className="aspect-[4/3] w-full rounded-lg" />
         <p className="flex items-center gap-2 text-sm text-bark">
           <span className="grid h-10 w-10 place-items-center rounded-lg bg-cocoa-800 text-sand-100">
             <CategoryIcon name={data.category_name} className="h-5 w-5" />

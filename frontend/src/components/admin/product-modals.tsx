@@ -4,6 +4,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { DataTable } from "./sheet";
 import { Button } from "@/components/ui/button";
+import { ProductImage } from "@/components/shop/product-image";
 import { Checkbox, Input, Select, Textarea } from "@/components/ui/field";
 import { Modal } from "@/components/ui/modal";
 import { Pagination } from "@/components/ui/pagination";
@@ -92,7 +93,7 @@ function AdjustStockInner({ product, initialReason = "purchase", onClose }: { pr
   );
 }
 
-const blank = { sku: "", name: "", description: "", category: "", price: "", cost_price: "", reorder_level: "10", lead_time_days: "3", is_active: true };
+const blank = { sku: "", name: "", description: "", category: "", price: "", cost_price: "", reorder_level: "10", lead_time_days: "3", image_url: "", is_active: true };
 
 /** product === null means closed; "new" means create. */
 export function ProductFormModal(props: { product: Product | "new" | null; onClose: () => void }) {
@@ -111,6 +112,7 @@ function toForm(product: Product | "new" | null): typeof blank {
     cost_price: product.cost_price ?? "",
     reorder_level: String(product.reorder_level),
     lead_time_days: String(product.lead_time_days),
+    image_url: product.image_url ?? "",
     is_active: product.is_active,
   };
 }
@@ -166,6 +168,14 @@ function ProductFormInner({ product, onClose }: { product: Product | "new" | nul
           <Input label="Cost price (KSh)" hint="Never shown to customers." inputMode="decimal" value={v.cost_price} onChange={set("cost_price")} error={fields.cost_price} required />
           <Input label="Reorder level" hint="Warn me when stock falls to this number." type="number" min={0} value={v.reorder_level} onChange={set("reorder_level")} error={fields.reorder_level} />
           <Input label="Supplier lead time (days)" type="number" min={0} value={v.lead_time_days} onChange={set("lead_time_days")} error={fields.lead_time_days} />
+          <div className="sm:col-span-2 flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <Input label="Photo link (optional)" hint="A secure https:// link to the product photo, from your image host or website." type="url" inputMode="url" value={v.image_url} onChange={set("image_url")} error={fields.image_url} />
+            </div>
+            {v.image_url.startsWith("https://") && (
+              <ProductImage key={v.image_url} src={v.image_url} alt="Photo preview" category="" className="mt-7 h-16 w-16 shrink-0 rounded-lg" eager />
+            )}
+          </div>
           <Checkbox label="Sold in the shop" checked={v.is_active} onChange={(e) => setV((s) => ({ ...s, is_active: e.target.checked }))} />
           <div className="sm:col-span-2">
             <Textarea label="Description (optional)" value={v.description} onChange={set("description")} error={fields.description} />

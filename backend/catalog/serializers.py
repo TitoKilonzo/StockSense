@@ -19,7 +19,7 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "sku", "name", "description", "category", "category_name",
-            "price", "cost_price", "stock_on_hand", "reorder_level", "lead_time_days",
+            "price", "cost_price", "stock_on_hand", "reorder_level", "lead_time_days", "image_url",
             "is_active", "is_low_stock", "created_at", "updated_at",
         ]
         # Stock changes only through the stock endpoint and orders, so the ledger stays complete.
@@ -27,6 +27,12 @@ class ProductSerializer(serializers.ModelSerializer):
 
     def validate_sku(self, value):
         return value.strip().upper()
+
+    def validate_image_url(self, value):
+        value = value.strip()
+        if value and not value.lower().startswith("https://"):
+            raise serializers.ValidationError("Use a secure link that starts with https://.")
+        return value
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -85,7 +91,7 @@ class PublicProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ["id", "sku", "name", "description", "category", "category_name", "price", "availability", "max_quantity"]
+        fields = ["id", "sku", "name", "description", "category", "category_name", "price", "image_url", "availability", "max_quantity"]
         read_only_fields = fields
 
     def get_availability(self, obj) -> str:
