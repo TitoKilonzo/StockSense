@@ -71,7 +71,7 @@ function compact(n: number): string {
 }
 
 /** Monthly revenue as bars. One measure, one axis; hover or focus a bar for the month's revenue and orders. */
-export function PerformanceChart({ rows }: { rows: { label: string; revenue: number; orders: number }[] }) {
+export function PerformanceChart({ rows, label = "Revenue by month" }: { rows: { label: string; revenue: number; orders: number }[]; label?: string }) {
   const [hot, setHot] = useState<number | null>(null);
   const W = 600, H = 230, LEFT = 44, TOP = 12, BOTTOM = 28;
   const max = Math.max(1, ...rows.map((r) => r.revenue));
@@ -84,7 +84,7 @@ export function PerformanceChart({ rows }: { rows: { label: string; revenue: num
   const active = hot === null ? null : rows[hot];
   return (
     <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Revenue by month" className="h-auto w-full">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} className="h-auto w-full">
         {[0, 0.25, 0.5, 0.75, 1].map((f) => (
           <g key={f}>
             <line x1={LEFT} x2={W} y1={y(top * f)} y2={y(top * f)} stroke="#51352a" strokeDasharray={f === 0 ? undefined : "3 5"} />
@@ -156,5 +156,25 @@ export function Clock({ className }: { className?: string }) {
       <p className="font-display text-2xl font-extrabold tabular-nums">{now.toLocaleTimeString("en-GB", { ...zone, hour: "2-digit", minute: "2-digit", second: "2-digit" })}</p>
       <p className="text-xs text-latte">{now.toLocaleDateString("en-GB", { ...zone, weekday: "long", day: "numeric", month: "long" })}</p>
     </div>
+  );
+}
+
+/** Ranked horizontal bars: a name, a value and a short note, scaled to the largest. */
+export function Bars({ rows, format }: { rows: { key: string; label: string; value: number; note: string }[]; format: (n: number) => string }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  return (
+    <ol className="flex flex-col gap-3">
+      {rows.map((r) => (
+        <li key={r.key}>
+          <div className="flex justify-between gap-3 text-sm">
+            <span className="min-w-0 truncate font-semibold">{r.label}</span>
+            <span className="shrink-0 tabular-nums text-latte">{format(r.value)} · {r.note}</span>
+          </div>
+          <div className="mt-1.5 h-2 rounded-full bg-cocoa-800" role="presentation">
+            <div className="h-2 rounded-full bg-tq-400" style={{ width: `${Math.max(3, (r.value / max) * 100)}%` }} />
+          </div>
+        </li>
+      ))}
+    </ol>
   );
 }
