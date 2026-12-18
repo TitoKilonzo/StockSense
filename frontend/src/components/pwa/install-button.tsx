@@ -55,18 +55,18 @@ export function InstallButton({ className }: { className?: string }) {
   const ios = typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
   return (
-    <div className={className}>
+    <div className={`relative ${className ?? ""}`}>
       <button
         type="button"
         onClick={install}
         aria-expanded={state === "manual" ? hint : undefined}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-tq-400 px-4 font-semibold text-cocoa-950 hover:bg-tq-300 active:bg-tq-500"
+        className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-tq-400 px-3.5 text-sm font-semibold text-cocoa-950 hover:bg-tq-300 active:bg-tq-500"
       >
         <Download aria-hidden className="h-4 w-4" />
         Install app
       </button>
       {hint && (
-        <p role="status" className="mt-2 max-w-xs text-sm text-latte">
+        <p role="status" className="absolute right-0 top-full z-10 mt-2 w-60 rounded-lg bg-cocoa-800 p-3 text-sm text-sand-50 shadow-lg lg:left-0 lg:right-auto">
           {ios
             ? "In Safari, tap the Share button, then choose Add to Home Screen."
             : "Open your browser menu and choose Install app or Add to Home screen."}

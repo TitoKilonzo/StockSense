@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageCircle, Send, X } from "lucide-react";
+import { MessageCircle, RotateCcw, Send, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { api, errorText } from "@/lib/api";
@@ -79,13 +79,22 @@ export function Assistant() {
         <section
           aria-label={`${ASSISTANT_NAME}, the shop assistant`}
           onKeyDown={(e) => e.key === "Escape" && close()}
-          className="fixed inset-x-3 bottom-20 z-40 flex max-h-[min(34rem,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl bg-sand-100 text-cocoa-900 shadow-2xl sm:left-auto sm:right-4 sm:w-96"
+          className="fixed inset-x-3 bottom-[4.75rem] z-40 flex max-h-[min(34rem,calc(100dvh-7rem))] flex-col overflow-hidden rounded-2xl bg-sand-100 text-cocoa-900 shadow-2xl sm:left-auto sm:right-4 sm:w-[24rem]"
         >
-          <header className="flex items-center justify-between gap-3 bg-cocoa-950 px-4 py-3 text-sand-50">
-            <div>
+          <header className="flex items-center gap-3 bg-cocoa-950 px-4 py-3 text-sand-50">
+            <span aria-hidden className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-tq-400 text-cocoa-950">
+              <Sparkles className="h-5 w-5" />
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-cocoa-950 bg-tq-300" />
+            </span>
+            <div className="min-w-0 flex-1">
               <h2 className="font-display text-lg font-bold leading-tight">{ASSISTANT_NAME}</h2>
-              <p className="text-sm text-latte">Ask about products{user ? ", orders" : ""}{hasRole(user, TEAM_ROLES) ? " and stock" : ""}</p>
+              <p className="truncate text-xs text-latte">Shop assistant · prices, stock{user ? ", orders" : ""}</p>
             </div>
+            {turns.length > 0 && (
+              <button type="button" onClick={() => setTurns([])} aria-label="Start a new chat" title="New chat" className="rounded-lg p-2 hover:bg-cocoa-700">
+                <RotateCcw aria-hidden className="h-4 w-4" />
+              </button>
+            )}
             <button type="button" onClick={close} aria-label={`Close ${ASSISTANT_NAME}`} className="rounded-lg p-2 hover:bg-cocoa-700">
               <X aria-hidden className="h-5 w-5" />
             </button>
@@ -94,7 +103,7 @@ export function Assistant() {
           <div ref={log} role="log" aria-live="polite" aria-label="Conversation" className="flex-1 space-y-3 overflow-y-auto px-4 py-3">
             {turns.length === 0 && (
               <div>
-                <p className="mb-3">Hello, I&apos;m {ASSISTANT_NAME}. I can check prices and availability{user ? " and look up your orders" : ""}. Karibu kuuliza kwa Kiswahili pia.</p>
+                <p className="mb-3 text-[15px] leading-relaxed">Hi, I&apos;m {ASSISTANT_NAME}. I can check prices and stock{user ? " and look up your orders" : ""}. Karibu kuuliza kwa Kiswahili pia.</p>
                 <ul className="flex flex-wrap gap-2">
                   {suggestions.map((s) => (
                     <li key={s}>
@@ -112,16 +121,20 @@ export function Assistant() {
                 key={i}
                 className={
                   t.role === "user"
-                    ? "ml-8 rounded-2xl rounded-br-sm bg-cocoa-900 px-3 py-2 text-sand-50"
+                    ? "ml-8 whitespace-pre-line rounded-2xl rounded-br-sm bg-cocoa-900 px-3 py-2 text-sand-50"
                     : t.failed
                       ? "mr-8 rounded-2xl rounded-bl-sm bg-danger-700 px-3 py-2 text-sand-50"
-                      : "mr-8 rounded-2xl rounded-bl-sm bg-sand-50 px-3 py-2"
+                      : "mr-8 whitespace-pre-line rounded-2xl rounded-bl-sm bg-sand-50 px-3 py-2"
                 }
               >
                 {t.content}
               </p>
             ))}
-            {busy && <p className="mr-8 text-sm text-bark">{ASSISTANT_NAME} is checking…</p>}
+            {busy && (
+              <p role="status" aria-label={`${ASSISTANT_NAME} is typing`} className="mr-8 inline-flex w-fit items-center gap-1 rounded-2xl rounded-bl-sm bg-sand-50 px-3 py-3">
+                {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-bounce rounded-full bg-bark" style={{ animationDelay: `${d}ms` }} />)}
+              </p>
+            )}
           </div>
 
           <form onSubmit={submit} className="flex items-center gap-2 border-t border-cocoa-900/20 p-3">
@@ -150,10 +163,11 @@ export function Assistant() {
         type="button"
         onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
-        className="fixed bottom-4 right-4 z-40 flex min-h-12 items-center gap-2 rounded-full bg-tq-400 px-4 font-semibold text-cocoa-950 shadow-lg hover:bg-tq-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-50"
+        aria-label={open ? `Close ${ASSISTANT_NAME}` : `Ask ${ASSISTANT_NAME}`}
+        className="fixed bottom-4 right-4 z-40 grid h-12 w-12 place-items-center rounded-full bg-tq-400 font-semibold text-cocoa-950 shadow-lg hover:bg-tq-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sand-50 sm:flex sm:h-11 sm:w-auto sm:items-center sm:gap-2 sm:px-4"
       >
-        <MessageCircle aria-hidden className="h-5 w-5" />
-        Ask {ASSISTANT_NAME}
+        {open ? <X aria-hidden className="h-5 w-5" /> : <MessageCircle aria-hidden className="h-5 w-5" />}
+        <span className="hidden text-sm sm:inline">{open ? "Close" : `Ask ${ASSISTANT_NAME}`}</span>
       </button>
     </>
   );
